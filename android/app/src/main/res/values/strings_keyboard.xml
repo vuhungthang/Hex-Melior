@@ -1,0 +1,144 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- The keyboard's own strings, apart from the app's so each can change without the other. Translated into
+         Simplified Chinese (values-zh-rCN); see strings.xml for the other languages. -->
+    <string name="keyboard_hint_hold">Hold Hex to talk</string>
+    <string name="keyboard_hint_password">Dictation is off for passwords</string>
+    <string name="keyboard_hint_microphone">Open Hex to allow microphone access</string>
+    <!-- Labs › Keyboard › Hardware keyboard: the strip without keys while a Bluetooth or USB keyboard is attached. -->
+    <string name="keyboard_hint_hardware">Tap Hex or press %1$s to dictate</string>
+    <string name="keyboard_hint_hardware_tap">Tap Hex to dictate</string>
+    <!-- Labs › Keyboard › Voice-only mode's bar. -->
+    <string name="voice_only_hint">Say what you want to type</string>
+    <string name="voice_only_listening">Listening…</string>
+    <string name="voice_only_unavailable">Dictation can’t start here</string>
+    <string name="voice_only_back">Back to your keyboard</string>
+    <!-- Labs › Keyboard › Voice bar from the Hex menu's bar. -->
+    <string name="voice_bar_hint">Tap Hex to talk</string>
+    <string name="voice_bar_show_keyboard">Show keyboard</string>
+    <string name="voice_bar_kept">Dictation waiting. Show keyboard to insert it</string>
+    <!-- Dictation's notes, the same sentences MicCapture sends (HexKeyboard.speechNote). -->
+    <string name="keyboard_note_microphone">Can\'t use the microphone. Check access.</string>
+    <string name="keyboard_note_transcribe">Dictation failed. Please try again.</string>
+    <string name="keyboard_note_no_speech">No speech detected. Try speaking again.</string>
+    <!-- The recorder gave only exact zeros (MicCapture.Silenced): a Mode or the microphone switch muted it. -->
+    <string name="keyboard_note_mic_muted">Microphone muted. Check mic access and Modes.</string>
+    <string name="keyboard_note_model">Model unavailable. Open Hex to check it.</string>
+    <!-- A recording reached its 1-minute limit: its text is inserted with this note. -->
+    <string name="keyboard_note_minute">One-minute limit reached. Start again to continue.</string>
+    <!-- A swipe while a dictation language without a typing model is dictated (no layout pinned) types nothing: the
+         strip says so, once per field. %1$s is the language as the space bar names it (Nederlands, Polski…). -->
+    <string name="keyboard_note_swipe">Swipe typing is unavailable in %1$s. Tap the keys instead.</string>
+    <string name="keyboard_note_dismiss">Dismiss</string>
+    <!-- Labs › Keyboard › Learn new words: a spelling kept as typed joined the personal dictionary; tapping the line
+         takes it out again. %1$s is the word. -->
+    <string name="keyboard_note_learned">Added “%1$s” to your dictionary. Tap to remove</string>
+    <!-- Labs › Faster English dictation: a shortage of memory sent an English dictation to the standard model. At most
+         once a day. -->
+    <string name="keyboard_note_low_memory">Memory low. Used the standard model.</string>
+    <string name="keyboard_cancel_dictation">Cancel dictation</string>
+    <string name="keyboard_finish_dictation">Finish dictation</string>
+    <string name="keyboard_undo_dictation">Undo dictation</string>
+    <!-- The strip's offer of a dictation whose field went away (the app moved focus or closed it while it was transcribing):
+         a tap types it at the cursor; the words are never shown. Its ✕ for TalkBack. -->
+    <string name="keyboard_kept">Insert previous dictation</string>
+    <string name="keyboard_kept_discard">Discard dictation</string>
+    <string name="keyboard_pane">Hex keyboard, %1$s</string>
+    <string name="keyboard_shift_on">Shift on</string>
+    <string name="keyboard_caps_lock_on">Caps lock on</string>
+    <string name="keyboard_more_characters">Show more characters</string>
+    <string name="keyboard_type_held">Type %1$s</string>
+    <string name="keyboard_space_language_action">Dictation language, %1$s</string>
+    <!-- Labs › Keyboard › Hold space to dictate: TalkBack's long click on the space bar dictates on and off. -->
+    <string name="keyboard_space_dictate_action">Dictate</string>
+    <!-- Instructions (Settings › Dictation): while the provider fixes the text, and the offer after. -->
+    <string name="keyboard_cleanup_cleaning">Editing… Tap to skip.</string>
+    <string name="keyboard_cleanup_use_original">Use original text</string>
+    <string name="keyboard_cleanup_timed_out">Editing timed out. Original text inserted.</string>
+    <string name="keyboard_cleanup_no_connection">Can\'t connect. Original text inserted.</string>
+    <string name="keyboard_cleanup_provider_error">Editing failed. Original text inserted.</string>
+    <string name="keyboard_cleanup_redirect">Redirect blocked. Original text inserted.</string>
+    <string name="keyboard_cleanup_too_large">Reply too large. Original text inserted.</string>
+    <string name="keyboard_cleanup_bad_reply">Invalid reply. Original text inserted.</string>
+    <string name="keyboard_cleanup_not_cleaning">Edit rejected. Original text inserted.</string>
+    <string name="keyboard_cleanup_bad_url">Original text inserted. Check the editing address.</string>
+    <string name="keyboard_cleanup_skipped">Editing skipped. Original text inserted.</string>
+    <string name="keyboard_transcribing">Turning speech into text…</string>
+    <string name="keyboard_recording">Listening</string>
+    <string name="keyboard_literal" translatable="false">“%1$s”</string>
+    <string name="keyboard_keep">Keep %1$s</string>
+    <string name="keyboard_suggest">Suggest %1$s</string>
+    <string name="keyboard_suggest_emoji">Suggest emoji %1$s</string>
+    <string name="keyboard_numbers_label" translatable="false">\?123</string>
+    <!-- Labs › Keyboard › Arabic layout: Apple's Arabic keyboard's own labels for the same two pages. -->
+    <string name="keyboard_numbers_label_arabic" translatable="false">١٢٣</string>
+    <string name="keyboard_numbers">Numbers and symbols</string>
+    <string name="keyboard_letters_label" translatable="false">ABC</string>
+    <string name="keyboard_letters_label_arabic" translatable="false">أبج</string>
+    <string name="keyboard_letters">Return to letters</string>
+    <string name="keyboard_emoji">Emoji</string>
+    <string name="emoji_search_hint">Search emoji</string>
+    <string name="emoji_search_none">No matches. Try another word.</string>
+    <string name="emoji_search_close">Close search</string>
+    <string name="keyboard_tool_paste">Paste</string>
+    <string name="keyboard_tool_copy">Copy</string>
+    <string name="keyboard_tool_settings">Keyboard settings</string>
+    <string name="keyboard_tool_undo">Undo autocorrection</string>
+    <string name="keyboard_tools_show">Show keyboard tools</string>
+    <string name="keyboard_tools_hide">Show suggestions</string>
+    <string name="keyboard_next">Next keyboard</string>
+    <string name="keyboard_hex">Start dictation</string>
+    <string name="keyboard_space">Space</string>
+    <string name="keyboard_space_translate" translatable="false">%1$s → English</string>
+    <string name="keyboard_period">Period</string>
+    <string name="keyboard_comma">Comma</string>
+    <string name="keyboard_at">At sign</string>
+    <string name="keyboard_slash">Slash</string>
+    <string name="keyboard_correction">Correction %1$s</string>
+    <string name="keyboard_return">Return</string>
+    <string name="keyboard_page_numbers" translatable="false">123</string>
+    <string name="keyboard_page_symbols" translatable="false">=\\&lt;</string>
+    <string name="keyboard_more_symbols">More symbols</string>
+    <string name="keyboard_page_swiftkey_symbols" translatable="false">{&amp;=</string>
+    <string name="keyboard_tab_label" translatable="false">Tab</string>
+    <string name="keyboard_tab">Tab</string>
+    <string name="keyboard_pad_symbols" translatable="false">!?#</string>
+    <string name="keyboard_pad">Number pad</string>
+    <string name="keyboard_pad_label" translatable="false">12\n34</string>
+    <string name="keyboard_phone_symbols">Phone symbols</string>
+    <string name="keyboard_phone_keypad">Phone keypad</string>
+    <string name="keyboard_symbols">Symbols</string>
+    <string name="keyboard_pause">Pause</string>
+    <string name="keyboard_wait">Wait</string>
+    <string name="keyboard_caps_lock">Caps lock</string>
+    <string name="keyboard_shift">Shift</string>
+    <string name="keyboard_delete">Delete</string>
+    <string name="keyboard_action_done">Done</string>
+    <string name="keyboard_action_go">Go</string>
+    <string name="keyboard_action_next">Next</string>
+    <string name="keyboard_action_previous">Previous</string>
+    <string name="keyboard_action_search">Search</string>
+    <string name="keyboard_action_send">Send</string>
+    <string name="keyboard_menu_accents">More characters</string>
+    <string name="keyboard_menu_clipboard">Clipboard</string>
+    <string name="keyboard_paste_copied">Paste “%1$s”</string>
+    <string name="keyboard_clipboard_empty">Text you copy shows here for an hour</string>
+    <string name="keyboard_clipboard_hint">Tap to paste, hold to pin or delete</string>
+    <plurals name="keyboard_clipboard_clear_confirm">
+        <item quantity="one">Clear %d copied text? Pinned ones stay.</item>
+        <item quantity="other">Clear %d copied texts? Pinned ones stay.</item>
+    </plurals>
+    <string name="keyboard_clipboard_pin">Pin</string>
+    <string name="keyboard_clipboard_unpin">Unpin</string>
+    <string name="keyboard_clipboard_pinned">Pinned</string>
+    <string name="keyboard_clipboard_delete">Delete</string>
+    <string name="keyboard_clipboard_cancel">Cancel</string>
+    <string name="keyboard_clipboard_clear">Clear</string>
+    <string name="keyboard_paste_english">Paste in English</string>
+    <string name="keyboard_paste_spoken">Paste as spoken</string>
+    <string name="keyboard_on">On</string>
+    <string name="keyboard_off">Off</string>
+    <!-- Hex\'s settings › Keyboard. -->
+    <string name="keyboard_release_insert">Release to insert text</string>
+    <string name="keyboard_tap_insert">Tap ✓ to insert text</string>
+    <string name="keyboard_emoji_open">Open emoji</string>
+</resources>

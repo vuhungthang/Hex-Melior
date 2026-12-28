@@ -1,0 +1,25 @@
+<resources>
+    <string name="model_title">Talemodell</string>
+    <string name="model_ready">Klar</string>
+    <string name="model_available">Ikke lastet ned</string>
+    <string name="model_stopped">Nedlasting stoppet</string>
+    <string name="model_no_connection">Ingen tilkobling</string>
+    <string name="model_no_space">Ikke nok lagringsplass</string>
+    <string name="model_loading">Laster ned · %1$d%%</string>
+    <string name="model_waiting_wifi">Venter på Wi-Fi</string>
+    <string name="model_use_mobile_data">Bruk mobildata</string>
+    <string name="model_download">Last ned</string>
+    <string name="model_try_again">Prøv igjen</string>
+    <string name="fast_english_delete">Slett nedlasting</string>
+    <string name="home_cancel">Avbryt</string>
+    <string name="models_active">I bruk</string>
+    <string name="models_selected">Valgt</string>
+    <string name="models_recommended">Anbefalt</string>
+    <string name="models_check">Kontrollerer fil…</string>
+    <string name="models_languages_count">%1$d språk</string>
+    <string name="models_summary_nano">Trenger mer minne</string>
+    <string name="models_summary_small">Alle støttede språk</string>
+    <string name="models_summary_english">Lett, bare engelsk</string>
+    <string name="models_summary_tiny">Innebygd, mindre nøyaktig</string>
+    <string name="models_delete">Slette nedlastingen? Hvis modellen er i bruk, bytter Hex til en tilgjengelig Whisper-modell.</string>
+</resources>

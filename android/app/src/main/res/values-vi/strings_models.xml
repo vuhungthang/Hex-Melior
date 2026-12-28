@@ -1,0 +1,25 @@
+<resources>
+    <string name="model_title">Mô hình giọng nói</string>
+    <string name="model_ready">Sẵn sàng</string>
+    <string name="model_available">Chưa tải</string>
+    <string name="model_stopped">Tải xuống thất bại. Hãy thử lại.</string>
+    <string name="model_no_connection">Không có kết nối. Hãy kết nối lại và thử lại.</string>
+    <string name="model_no_space">Hết dung lượng. Hãy giải phóng dung lượng và thử lại.</string>
+    <string name="model_loading">Đang tải · %1$d%%</string>
+    <string name="model_waiting_wifi">Đang chờ Wi-Fi</string>
+    <string name="model_use_mobile_data">Dùng dữ liệu di động</string>
+    <string name="model_download">Tải xuống</string>
+    <string name="model_try_again">Thử tải xuống lại</string>
+    <string name="fast_english_delete">Xóa bản tải xuống</string>
+    <string name="home_cancel">Hủy</string>
+    <string name="models_active">Đang dùng</string>
+    <string name="models_selected">Đã chọn</string>
+    <string name="models_recommended">Đề xuất</string>
+    <string name="models_check">Đang kiểm tra bản tải xuống…</string>
+    <string name="models_languages_count">%1$d ngôn ngữ</string>
+    <string name="models_summary_nano">Cần thêm bộ nhớ</string>
+    <string name="models_summary_small">Tất cả ngôn ngữ được hỗ trợ</string>
+    <string name="models_summary_english">Nhẹ, chỉ tiếng Anh</string>
+    <string name="models_summary_tiny">Tích hợp sẵn, kém chính xác hơn</string>
+    <string name="models_delete">Xóa bản tải xuống này? Nếu đang dùng mô hình này, Hex sẽ chuyển sang mô hình Whisper có sẵn.</string>
+</resources>

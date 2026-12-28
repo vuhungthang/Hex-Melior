@@ -30,9 +30,9 @@ I liked Hex and wanted a keyboard like it on my own Android phone. I wanted to t
 - Hold the Hex key and speak; let go, and the text appears where you are writing. Tap the key instead for hands-free dictation, then finish or cancel.
 - Choose your speech model. Whisper Tiny is built in and works offline; Whisper Small, Parakeet (English) and Cohere Transcribe 2 Nano can be downloaded.
 - Pick up to three dictation languages in Settings and hold the space bar to switch between them. Automatic can also listen for the language you speak.
-- Suggestions, next words, autocorrection and swipe typing help with typing, and emoji has search and favourites.
+- Suggestions, next words, autocorrection and swipe typing help with typing, and emoji search and favourites can be turned on in Labs.
 - Extra languages can be added as downloads. Polish typing is the first, a 3 MB pack.
-- In Settings you can set the keyboard height and the size of the lettering on the keys, and choose light or dark, or follow your phone.
+- In Settings you can set the keyboard height and the size of the lettering on the keys, and choose light or dark.
 - You can add your own provider for online dictation, or for Instructions, which cleans up what you dictated. Both are off until you turn them on.
 
 ## Privacy
@@ -45,14 +45,14 @@ Hex skips online services in password and other private fields, and blocks dicta
 
 ## Install
 
-Download the APK from the Releases page and install it. This is a test build, for Android 12 or later on 64-bit ARM. It was tested on an emulator and has been used on a Pixel 7. Afterwards, choose Hex as your keyboard in Android Settings and allow the microphone.
+Download the APK from the Releases page and install it. This is an early version, for Android 12 or later on 64-bit ARM. It was tested on an emulator and has been used on a Pixel 7. Afterwards, choose Hex as your keyboard in Android Settings and allow the microphone.
 
 ## Known limits
 
 - The screen reader does not speak the "Hold Hex to talk" hint while the Hex key is held.
 - Polish is the only language you can download so far.
-- This is a test build with test-build signing, not a store release.
+- This is an early version, not a store release.
 
 ## Credits and licence
 
-Hex Melior is a fork of Hex by Anomaly (github.com/anomalyco/hex), used under the MIT licence. Thank you to Anomaly and to everyone who contributed to Hex. Third-party components and their licences are listed in THIRD_PARTY_NOTICES.md, which ships with the app.
+Hex Melior is a fork of Hex by Anomaly (github.com/anomalyco/hex), used under the MIT licence. Thank you to Anomaly and to everyone who contributed to Hex. Third-party components and their licences are listed in THIRD_PARTY_NOTICES.md. The app has its own list too.

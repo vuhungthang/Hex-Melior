@@ -1,0 +1,25 @@
+<resources>
+    <string name="model_title">Modelo de voz</string>
+    <string name="model_ready">Listo</string>
+    <string name="model_available">Sin descargar</string>
+    <string name="model_stopped">Descarga detenida</string>
+    <string name="model_no_connection">Sin conexión</string>
+    <string name="model_no_space">Espacio insuficiente</string>
+    <string name="model_loading">Descargando · %1$d%%</string>
+    <string name="model_waiting_wifi">Esperando Wi-Fi</string>
+    <string name="model_use_mobile_data">Usar datos móviles</string>
+    <string name="model_download">Descargar</string>
+    <string name="model_try_again">Reintentar</string>
+    <string name="fast_english_delete">Eliminar descarga</string>
+    <string name="home_cancel">Cancelar</string>
+    <string name="models_active">En uso</string>
+    <string name="models_selected">Seleccionado</string>
+    <string name="models_recommended">Recomendado</string>
+    <string name="models_check">Verificando archivo…</string>
+    <string name="models_languages_count">%1$d idiomas</string>
+    <string name="models_summary_nano">Necesita más memoria</string>
+    <string name="models_summary_small">Todos los idiomas compatibles</string>
+    <string name="models_summary_english">Ligero, solo inglés</string>
+    <string name="models_summary_tiny">Integrado, menos preciso</string>
+    <string name="models_delete">¿Eliminar la descarga? Si está en uso, Hex cambiará a un modelo Whisper disponible.</string>
+</resources>

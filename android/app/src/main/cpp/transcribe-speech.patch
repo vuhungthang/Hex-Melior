@@ -1,0 +1,46 @@
+--- a/src/transcribe-arch.cpp
++++ b/src/transcribe-arch.cpp
+@@ -121,19 +121,7 @@
+     }
+ 
+     static const Arch * const k_archs[] = {
+-        &parakeet::arch,     &cohere::arch,
+-        &canary::arch,       &qwen3_asr::arch,
+-        &voxtral::arch,      &voxtral_realtime::arch,
+-        &canary_qwen::arch,  &whisper::arch,
+-        &moonshine::arch,    &moonshine_streaming::arch,
+-        &sensevoice::arch,   &funasr_nano::arch,
+-        &gigaam::arch,       &granite::arch,
+-        &granite_nar::arch,  &medasr::arch,
+-        &moss::arch,         &sortformer::arch,
+-        &granite5_ctc::arch, &ecapa_tdnn::arch,
+-        &silero_vad::arch,   &smart_turn::arch,
+-        &sava::arch,         &nemotron3_diar::arch,
+-        &cohere_v2::arch,
++        &parakeet::arch, &cohere_v2::arch,
+     };
+     constexpr size_t k_n = sizeof(k_archs) / sizeof(k_archs[0]);
+ 
+--- a/src/transcribe-asr.cpp
++++ b/src/transcribe-asr.cpp
+@@ -15,6 +15,7 @@
+ // (src/arch/<family>/...). The accessors read the base structs in
+ // transcribe-model.h / transcribe-session.h directly.
+ 
++#include "ggml-cpu.h"
+ #include "transcribe-abi.h"
+ #include "transcribe-api-guard.h"
+ #include "transcribe-arch.h"
+@@ -967,6 +968,12 @@
+     }
+     session->abort_cb       = cb;
+     session->abort_userdata = user_data;
++    // Hex owns one session per CPU model. The JNI guard clears both callbacks
++    // before the job leaves scope, including when a graph aborts mid-encoder.
++    auto backend = session->model->primary_backend;
++    if (backend && ggml_backend_is_cpu(backend)) {
++        ggml_backend_cpu_set_abort_callback(backend, cb, user_data);
++    }
+ }
+ 
+ extern "C" bool transcribe_was_aborted(const struct transcribe_session * session) {

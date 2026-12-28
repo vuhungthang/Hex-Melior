@@ -1,0 +1,10 @@
+Cohere Transcribe 2 Nano by Cohere Labs
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+Apache License, Version 2.0. The complete licence appears in apache-2.0.txt.
+
+The transcribe.cpp authors converted the weights to GGUF and quantized them to Q4_K_M.
+https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf
+Revision e964315c3683c5c767418452ccce0819f455ac11
+File cohere-transcribe-2.0-nano-Q4_K_M.gguf
+SHA-256 96685bb54510d43e6cd7c729d02931a232466721cc4de3cec5d5d4f3438bcf81
+Hex downloads the unmodified file only on request. Recognition runs on this device.

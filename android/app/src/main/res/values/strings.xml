@@ -1,0 +1,511 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Hex\'s interface is in English, Simplified Chinese (values-zh-rCN), as iPhone Hex\'s is, Turkish (values-tr),
+         Russian (values-ru) and German (values-de). Spanish, French, Italian and Norwegian have only the emoji picker's
+         titles, so lint is told not to expect the rest there (MissingTranslation); every string here has a Chinese, a
+         Turkish, a Russian and a German one. -->
+    <string name="app_name" translatable="false">Hex</string>
+    <!-- Hex fork credit (BUILDING.md): shown on the Privacy page. -->
+    <string name="fork_credit">This is an unofficial fork of Hex, made independently. It is not affiliated with or endorsed by Hex’s makers.</string>
+    <string name="full_keyboard">Full keyboard</string>
+    <string name="voice_only">Voice only</string>
+    <string name="back">Back</string>
+
+    <!-- Setup -->
+    <string name="setup_on_device" formatted="false">Dictation runs on this phone</string>
+    <string name="setup_microphone">Microphone</string>
+    <string name="setup_microphone_note">Only while you dictate</string>
+    <string name="setup_microphone_blocked">Open Permissions → Microphone and allow access.</string>
+    <string name="setup_keyboard">Hex keyboard</string>
+    <string name="setup_keyboard_chosen">Hex is your current keyboard</string>
+    <string name="setup_keyboard_enabled">Choose Hex as your keyboard</string>
+    <string name="setup_keyboard_off">Turn on Hex in Android settings.</string>
+    <string name="setup_keyboard_warning">Android shows this warning for every keyboard.
+Hex processes typing on this phone.</string>
+    <string name="setup_language_phone">%1$s · Phone language</string>
+    <!-- Automatic dictates in the phone's first language Hex has; the others are a hold of the space bar away. -->
+    <string name="setup_language_first">Start in %1$s.
+Hold the space bar to switch to %2$s.</string>
+    <string name="setup_language_or">%1$s or %2$s</string>
+    <!-- %2$s is the phone's first language in its own name, such as 日本語. -->
+    <string name="setup_language_unsupported">Dictation uses %1$s.
+%2$s isn\'t supported yet.</string>
+    <string name="setup_settings">Settings</string>
+    <string name="setup_ready">Ready</string>
+    <!-- The one button: always the next step Android needs a person for. -->
+    <string name="setup_next_microphone">Allow microphone access</string>
+    <string name="setup_next_settings">Open app settings</string>
+    <string name="setup_next_keyboard">Turn on Hex</string>
+    <string name="setup_next_choose">Choose Hex</string>
+    <string name="setup_next_try">Open practice</string>
+    <string name="setup_try_title">Try a practice chat</string>
+    <string name="setup_try_done">Dictation worked.</string>
+    <string name="setup_try_built_in">Used the built-in model.</string>
+    <string name="setup_try_built_in_loading">Used the built-in model.
+%1$d%% downloaded.</string>
+    <string name="setup_try_built_in_ready">The downloaded model is ready.
+Try dictating again.</string>
+    <string name="setup_skip">Skip for now</string>
+    <string name="setup_done">Done</string>
+    <string name="setup_title">Set up Hex</string>
+    <string name="setup_detail">Turn on Hex and choose it as your keyboard.
+Typing works without microphone access.</string>
+
+    <!-- Home, the practice pad -->
+    <string name="practice_label">Practice</string>
+    <string name="practice_hint_space">Hold the space bar to switch languages.</string>
+    <string name="practice_never_saved">Hex keeps no practice history.</string>
+    <string name="practice_settings">Settings</string>
+
+    <!-- The honest privacy line, following the online dictation and Instructions switches -->
+
+    <!-- Settings sections -->
+    <string name="settings_on_phone">On this phone</string>
+    <string name="settings_providers">Online services</string>
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="saved_words">Saved words</string>
+    <string name="saved_words_detail">Names, replacements and corrections</string>
+    <string name="online_dictation_on_detail">On · Send audio</string>
+    <string name="online_dictation_off_detail">Off · Uses this phone</string>
+    <string name="ai_cleanup_off_detail">Off · Keeps your words</string>
+
+    <!-- While listening -->
+    <string name="keyboard_lift_insert">Lift to insert</string>
+    <string name="keyboard_cleaned">Edited</string>
+    <string name="privacy_licences_title">Privacy &amp; licences</string>
+    <string name="settings_keyboard_setup">Keyboard setup</string>
+
+    <!-- The speech model, in setup and in Dictation -->
+    <string name="model_title">Speech model</string>
+    <string name="model_ready">Ready</string>
+    <string name="model_available">Not downloaded</string>
+    <string name="model_stopped">Download failed. Try again.</string>
+    <string name="model_no_connection">No connection. Reconnect and try again.</string>
+    <string name="model_no_space">Storage is full. Free up space and try again.</string>
+    <string name="model_loading">Downloading · %1$d%%</string>
+    <!-- On mobile data or a metered Wi-Fi: the download waits for Wi-Fi unless the person taps model_use_mobile_data. -->
+    <string name="model_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="model_use_mobile_data">Use mobile data</string>
+    <string name="model_download">Download</string>
+    <string name="model_try_again">Retry download</string>
+
+    <!-- Home -->
+    <string name="home_dictate">Dictate</string>
+    <string name="home_finish">Finish dictation</string>
+    <string name="home_transcribing">Transcribing…</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_copied">Copied</string>
+
+    <!-- Settings -->
+    <string name="settings_keyboard">Keyboard</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_automatic">Automatic</string>
+    <string name="settings_dictation_language">Dictation language</string>
+    <!-- Between language names in a list, each in its own language: "English, Español". -->
+    <string name="language_list_separator">", "</string>
+    <!-- Settings › Dictation › Instructions: optional, off by default. Only the keyboard's dictation
+         text, only to the host set here, only while on (or on Test); see Privacy. -->
+    <string name="ai_cleanup">Instructions</string>
+    <string name="ai_cleanup_base_url">Server URL</string>
+    <string name="ai_cleanup_base_url_hint">https://</string>
+    <string name="ai_cleanup_model">Model</string>
+    <string name="ai_cleanup_model_hint">Exact name</string>
+    <string name="ai_cleanup_key">API key</string>
+    <string name="ai_cleanup_key_hint">Paste key</string>
+    <string name="ai_cleanup_key_save">Save key</string>
+    <string name="ai_cleanup_key_clear">Delete</string>
+    <string name="ai_cleanup_host_changed">Server URL changed. Enter a key for this service.</string>
+    <string name="ai_cleanup_test">Test</string>
+    <string name="ai_cleanup_testing">Testing…</string>
+    <string name="ai_cleanup_test_ok">Test passed.</string>
+    <string name="ai_cleanup_test_failed">%1$s</string>
+    <string name="ai_cleanup_reason_timeout">The service took too long. Try again.</string>
+    <string name="ai_cleanup_reason_network">Can\'t connect. Check your internet connection and the server URL.</string>
+    <string name="ai_cleanup_reason_http">The service rejected the request. Check your key and model name.</string>
+    <string name="ai_cleanup_reason_redirect">Hex blocked a redirect. Check the server URL.</string>
+    <string name="ai_cleanup_reason_reply">The reply contained no usable text. Check the model name.</string>
+    <string name="ai_cleanup_reason_guard">The reply changed too much. Check your instructions.</string>
+    <string name="ai_cleanup_reason_url">Invalid server URL. Check the URL from your provider.</string>
+    <string name="online_dictation">Online dictation</string>
+    <string name="online_dictation_copy_cleanup">Use the same service as Instructions</string>
+    <string name="online_dictation_copied">Copied from Instructions.</string>
+    <string name="online_dictation_test_ok">Test passed.</string>
+    <string name="online_dictation_failed_local">Online dictation failed. Used this phone instead.</string>
+    <string name="dictation_vocabulary">Saved spellings</string>
+    <string name="dictation_vocabulary_detail">Spell names and terms your way</string>
+    <string name="dictation_vocabulary_hint">Enter one name or term per line</string>
+    <string name="settings_keyboard_layout">Keyboard layout</string>
+    <string name="settings_layout_follows">Follows dictation · %1$s</string>
+    <string name="settings_layout_automatic_detail">Follows your dictation language</string>
+    <string name="settings_keyboard_height">Keyboard height</string>
+    <string name="settings_keyboard_font_size">Font size</string>
+    <string name="settings_reset">Reset</string>
+    <string name="settings_test_keyboard">Test keyboard…</string>
+    <!-- Hex Preview has its own copy, with its update check (src/preview/res/values): edit both. -->
+    <!-- Hex: empty in every locale; this fork has no feedback path, so the Privacy page never mentions one. -->
+    <string name="settings_privacy_policy">Your data</string>
+    <string name="settings_licences">Open-source licences</string>
+    <!-- Labs › Dictation › Faster English dictation. Never name a speech engine or model in these. %1$d: the download's
+         size in MB (ModelStore.english). -->
+    <string name="fast_english_delete">Delete download</string>
+    <!-- Dictation › Speech model, while Faster English dictation is on and downloaded. -->
+    <!-- On mobile data or a metered Wi-Fi, as model_waiting_wifi: the download waits for Wi-Fi unless the person taps
+         model_use_mobile_data, whether a tap or Labs › Pick the English model for this phone asked for it. -->
+    <!-- Dictation › Speech model, when Labs › Pick the English model for this phone chose faster English dictation: what is
+         true now. Proposals for Ryan's wording. -->
+    <!-- %1$s: fast_english_stopped, fast_english_no_connection or fast_english_no_space. -->
+    <!-- Labs › Dictation › Pick the English model for this phone, off by default. %1$d: the download's size in MB. -->
+    <!-- Labs › Dictation › Learn from my fixes: word pairs, counts and when each fix was last made, never
+         the dictation. -->
+    <string name="learn_fixes">Learned corrections</string>
+    <string name="learn_fixes_detail">Learns from words you correct right after dictating. Stays on this phone; only word pairs, counts and when you last made each fix are kept.</string>
+    <string name="learn_fixes_count">Corrections: %1$d</string>
+    <string name="learn_fixes_empty">Nothing learned yet. Fix the same word twice and Hex remembers it.</string>
+    <string name="learn_fixes_delete">Delete learned corrections</string>
+    <string name="learn_fixes_delete_confirm">Delete all learned corrections?</string>
+    <string name="learn_fixes_delete_action">Delete corrections</string>
+    <string name="learn_fixes_cancel">Cancel</string>
+    <!-- Labs › Keyboard › Hold space: one choice for what a still hold of the space bar does. -->
+    <string name="hold_delay_very_short">Very short</string>
+    <string name="hold_delay_short">Short</string>
+    <string name="hold_delay_default">Default</string>
+    <string name="hold_delay_long">Long</string>
+    <string name="hold_delay_custom">Custom</string>
+    <string name="hold_delay_millis">%d ms</string>
+    <string name="emoji_search">Emoji search</string>
+    <!-- Labs › Keyboard › Emoji favourites: a row of pinned emoji above the picker's grid. -->
+    <string name="emoji_favourites">Emoji favourites</string>
+    <string name="emoji_favourites_detail">A row above the emoji picker: the emoji you pin first, then the ones you use most. Hold an emoji in the row to pin it or unpin it</string>
+    <string name="emoji_favourites_hold_pin">%1$s, hold to pin</string>
+    <string name="emoji_favourites_hold_unpin">%1$s, favourite, hold to unpin</string>
+    <string name="imported_words">SwiftKey words</string>
+    <string name="imported_words_detail">Suggests the words SwiftKey learned from you, from its export. Stays on this phone.</string>
+    <string name="imported_words_import">Import words…</string>
+    <string name="imported_words_import_detail">The ZIP from SwiftKey’s data portal (View data › Export all), or a plain list of words</string>
+    <string name="imported_words_none">No words found in this file</string>
+    <string name="imported_words_remove">Remove imported words</string>
+    <string name="imported_words_remove_confirm">Remove imported words?</string>
+    <string name="imported_words_remove_action">Remove</string>
+    <plurals name="imported_words_added">
+        <item quantity="one">Added %s new word.</item>
+        <item quantity="other">Added %s new words.</item>
+    </plurals>
+    <plurals name="imported_words_already">
+        <item quantity="one">%s was already here.</item>
+        <item quantity="other">%s were already here.</item>
+    </plurals>
+    <plurals name="imported_words_full">
+        <item quantity="one">%s left out: the list is full.</item>
+        <item quantity="other">%s left out: the list is full.</item>
+    </plurals>
+    <plurals name="imported_words_kept">
+        <item quantity="one">%s word imported</item>
+        <item quantity="other">%s words imported</item>
+    </plurals>
+    <string name="delete_words">Delete words when held</string>
+    <string name="delete_words_detail">A held Delete removes whole words, faster the longer you hold it</string>
+    <string name="delete_words_delay">Initial delay</string>
+    <string name="delete_words_delay_ms">%1$d ms</string>
+    <string name="delete_words_speedup">Acceleration</string>
+    <string name="delete_words_speedup_percent">%1$d%%</string>
+    <string name="speech_requests">Answer apps’ speech requests</string>
+    <string name="hardware_keyboard">Hardware keyboard</string>
+    <string name="hardware_keyboard_detail">With a Bluetooth or USB keyboard connected, keeps a strip with the mic and suggestions instead of hiding the keyboard, and corrects what you type on it</string>
+    <string name="hardware_shortcut">Dictation shortcut</string>
+    <string name="hardware_shortcut_detail">The keys that start and stop a dictation. Ctrl+Space is also Android\'s shortcut for switching keyboards, so pick another to keep that</string>
+    <string name="hardware_shortcut_ctrl_space">Ctrl+Space</string>
+    <string name="hardware_shortcut_ctrl_shift_space">Ctrl+Shift+Space</string>
+    <string name="hardware_shortcut_shift_space">Shift+Space</string>
+    <string name="hardware_shortcut_off">None</string>
+    <string name="hardware_shortcut_hold">Hold the shortcut to talk</string>
+    <string name="hardware_shortcut_hold_detail">Hold the shortcut while you speak and let go to put the text in. A quick press still starts hands-free dictation</string>
+    <string name="silent_keys">Silent keys</string>
+    <string name="silent_keys_detail">The keys make no click. Haptics and dictation sounds stay</string>
+    <string name="key_click_volume">Key click volume</string>
+    <string name="key_click_volume_detail">Plays the key click at the level you set instead of the phone’s. Follows Touch sounds</string>
+    <string name="key_click_volume_percent">%1$d%%</string>
+    <string name="key_vibration">Keypress vibration strength</string>
+    <string name="key_vibration_detail">Vibrates keypresses at the strength you set instead of the phone’s. Follows Haptics and touch feedback</string>
+    <string name="key_vibration_unsupported">This phone can’t change vibration strength, so keys keep the default tap</string>
+    <string name="key_vibration_percent">%1$d%%</string>
+    <string name="custom_height_percent">%1$d%%</string>
+    <!-- Labs › Keyboard › Key colors, iPhone Hex\'s words. -->
+    <string name="key_color_black">Black</string>
+    <string name="key_color_white">White</string>
+    <string name="key_color_navy">Navy</string>
+    <string name="key_color_forest">Forest</string>
+    <string name="key_color_ember">Ember</string>
+    <string name="key_color_burgundy">Burgundy</string>
+    <!-- Hex words files and Custom vocabulary's Word replacements. -->
+    <string name="words_open_label">Add to Hex</string>
+    <string name="words_replacements">Word replacements</string>
+    <string name="words_replacements_none">Choose what Hex should write when it hears a phrase.</string>
+    <string name="words_replacements_intro">Replace up to eight spoken words at a time.
+Your replacements override learned corrections.</string>
+    <string name="words_heard_hint">Spoken words</string>
+    <string name="words_write_hint">Replacement text</string>
+    <string name="words_add">Add replacement</string>
+    <string name="words_remove">Remove</string>
+    <string name="words_problem_no_letters">Include a letter or number in the spoken words.</string>
+    <string name="words_problem_hidden">This has a hidden character in it.</string>
+    <string name="words_problem_too_long">Too long: up to 128 characters heard and 1,000 written.</string>
+    <string name="words_problem_too_many_words">Up to 8 words heard.</string>
+    <string name="words_problem_blank">Write something. Removing words isn’t supported yet.</string>
+    <string name="words_problem_duplicate">You already replace these words.</string>
+    <string name="words_problem_full">The list holds 1,000 replacements.</string>
+    <string name="words_file">Import and export</string>
+    <string name="words_file_detail">Import or share saved words</string>
+    <string name="words_open">Open words file</string>
+    <string name="words_open_detail">Review the words before importing them.</string>
+    <string name="words_export">Export</string>
+    <string name="words_include_learned">Include learned corrections</string>
+    <string name="words_include_learned_detail">Includes active corrections and marks them as learned.</string>
+    <string name="words_share">Share words</string>
+    <string name="words_save">Save words file</string>
+    <string name="words_export_detail">Save spellings and replacements in a .hexwords file.
+Hex can open it on other devices.</string>
+    <string name="words_exported">Exported %1$s and %2$s.</string>
+    <string name="words_left_out">Left out %1$d: %2$s.</string>
+    <string name="words_export_failed">Export failed. Choose another location and try again.</string>
+    <string name="words_undo_last">Undo last import</string>
+    <string name="words_sheet_title">Words from a file</string>
+    <string name="words_reading">Reading the file…</string>
+    <string name="words_made_by">Made by %1$s, as the file says</string>
+    <string name="words_newer">This file uses a newer format.
+Hex will skip unsupported entries.</string>
+    <string name="words_turn_on">Use saved spellings</string>
+    <string name="words_turn_on_detail">When off, Hex saves these words without using them.</string>
+    <string name="words_part_vocabulary">Vocabulary</string>
+    <string name="words_count_new">%1$d new</string>
+    <string name="words_count_there">%1$d already there</string>
+    <string name="words_count_clash">%1$d different from yours</string>
+    <string name="words_more">and %1$d more</string>
+    <string name="words_yours">Yours: %1$s</string>
+    <string name="words_theirs">This file: %1$s</string>
+    <string name="words_keep_mine">Keep mine</string>
+    <string name="words_use_this">Use this one</string>
+    <string name="words_not_usable">Not usable on this phone</string>
+    <plurals name="words_not_usable_short">
+        <item quantity="one">%1$d term has fewer than 2 letters or digits, too short for this phone: %2$s</item>
+        <item quantity="other">%1$d terms have fewer than 2 letters or digits, too short for this phone: %2$s</item>
+    </plurals>
+    <plurals name="words_not_usable_full">
+        <item quantity="one">%1$d didn’t fit, as this phone keeps up to 100 terms and 1,000 replacements: %2$s</item>
+        <item quantity="other">%1$d didn’t fit, as this phone keeps up to 100 terms and 1,000 replacements: %2$s</item>
+    </plurals>
+    <plurals name="words_not_usable_deletion">
+        <item quantity="one">%1$d replacement writes nothing, or only spaces or line breaks, which this phone can\'t do yet: %2$s</item>
+        <item quantity="other">%1$d replacements write nothing, or only spaces or line breaks, which this phone can\'t do yet: %2$s</item>
+    </plurals>
+    <plurals name="words_not_usable_duplicate">
+        <item quantity="one">%1$d spelling repeats words the file already replaces, so the first one is used: %2$s</item>
+        <item quantity="other">%1$d spellings repeat words the file already replaces, so the first one is used: %2$s</item>
+    </plurals>
+    <string name="words_skipped_title">Skipped in the file</string>
+    <string name="words_skipped">%1$d skipped: %2$s</string>
+    <string name="words_skip_bad_part">a part that isn’t a list</string>
+    <string name="words_skip_bad_entry">entries of the wrong shape</string>
+    <string name="words_skip_bad_field">fields of the wrong shape</string>
+    <string name="words_skip_unknown_field">fields this Hex doesn’t know</string>
+    <string name="words_skip_hidden">hidden characters</string>
+    <string name="words_skip_no_letters">no letters or digits</string>
+    <string name="words_skip_too_long">longer than the limit</string>
+    <string name="words_skip_too_many_words">more than 8 words</string>
+    <string name="words_skip_duplicate">already in the file</string>
+    <string name="words_skip_same_as_term">a spelling the same as its term</string>
+    <string name="words_skip_over_limit">past the file’s limit</string>
+    <string name="words_cancel">Cancel</string>
+    <string name="words_done">Done</string>
+    <string name="words_undo">Undo</string>
+    <string name="words_added_title">Words added</string>
+    <plurals name="words_terms">
+        <item quantity="one">%d term</item>
+        <item quantity="other">%d terms</item>
+    </plurals>
+    <plurals name="words_replacement_count">
+        <item quantity="one">%d replacement</item>
+        <item quantity="other">%d replacements</item>
+    </plurals>
+    <string name="words_added">Added %1$s</string>
+    <string name="words_added_both">Added %1$s and %2$s</string>
+    <string name="words_kept_yours">kept yours for %1$d</string>
+    <string name="words_used_theirs">used the file’s for %1$d</string>
+    <string name="words_nothing_new">No new words in that file</string>
+    <string name="words_undone">Your lists are back as they were.</string>
+    <string name="words_refused_too_large">Hex didn’t open this file: it’s larger than 8 MB.</string>
+    <string name="words_refused_not_utf8">Hex didn’t open this file: it isn’t text Hex can read.</string>
+    <string name="words_refused_empty">Hex didn’t open this file: it’s empty.</string>
+    <string name="words_refused_too_deep">Hex didn’t open this file: it’s nested too deeply to be a words file.</string>
+    <string name="words_refused_duplicate_key">Hex didn’t open this file: it names the same field twice.</string>
+    <string name="words_refused_not_json">Hex didn’t open this file: it’s damaged or isn’t a words file.</string>
+    <string name="words_refused_not_hex_words">Hex didn’t open this file: it isn’t a Hex words file.</string>
+    <string name="words_refused_bad_version">Hex didn’t open this file: its version isn’t one Hex understands.</string>
+    <string name="words_refused_cant_open">Hex couldn’t open that file.</string>
+    <!-- Labs › Dictate from Quick Settings: the Labs row, the tile's label and the sheet's lines. -->
+    <!-- Labs › Dictation sounds: desktop Hex\'s sound sets, with its names. -->
+    <string name="dictation_sounds">Dictation sounds</string>
+    <string name="dictation_sounds_detail">A sound when Hex starts listening, when you finish, when you cancel and when a dictation fails, and another when slow text arrives. Silent and vibrate mute them.</string>
+    <string name="dictation_sound">Sound</string>
+    <string name="sound_set_classic">Classic keys</string>
+    <string name="sound_set_classic_detail">Two clicks to start, a swish to stop</string>
+    <string name="sound_set_signature">Kalimba</string>
+    <string name="sound_set_signature_detail">A kalimba motif that rises and comes home</string>
+    <string name="sound_set_click">Click</string>
+    <string name="sound_set_click_detail">Mechanical key clicks</string>
+    <string name="sound_set_soft">Soft tone</string>
+    <string name="sound_set_soft_detail">Warm, rounded blips</string>
+    <string name="sound_set_wood">Wood</string>
+    <string name="sound_set_wood_detail">Soft marimba and hollow wood blocks</string>
+    <string name="sound_set_analog">Warm synth</string>
+    <string name="sound_set_analog_detail">A mellow analogue synth</string>
+    <string name="sound_set_thock">Thock</string>
+    <string name="sound_set_thock_detail">A deep, creamy keyboard key</string>
+    <string name="quick_tile">Hex dictation</string>
+    <string name="quick_hint">Speak, then tap Finish dictation</string>
+    <string name="quick_copied">Copied. Paste it where you were typing.</string>
+    <string name="quick_close">Close</string>
+    <string name="models_active">In use</string>
+    <string name="models_selected">Selected</string>
+    <string name="models_recommended">Recommended</string>
+    <string name="models_check">Checking download…</string>
+    <string name="models_languages_count">%1$d languages</string>
+    <string name="models_summary_nano">Needs more memory</string>
+    <string name="models_summary_small">All supported languages</string>
+    <string name="models_summary_english">Light, English only</string>
+    <string name="models_summary_tiny">Built in, less accurate</string>
+    <string name="models_delete">Delete this download? If it is in use, Hex will switch to an available Whisper model.</string>
+    <string name="practice_placeholder">Hold Hex to talk</string>
+    <string name="practice_placeholder_choose">Choose Hex to start</string>
+    <string name="languages_title">Languages</string>
+    <string name="languages_choose_hint">Choose up to three. Hold the space bar to switch.</string>
+    <string name="languages_choose_hint_one">Choose up to three.</string>
+    <string name="languages_using_whisper">Using Whisper for these languages.</string>
+    <string name="keyboard_undo_short">Undo</string>
+    <string name="keyboard_route_phone">On this phone</string>
+    <string name="keyboard_route_recording">Voice sent to %1$s</string>
+    <string name="keyboard_route_text">Text sent to %1$s</string>
+    <string name="keyboard_route_both_sent">Voice and text sent to %1$s</string>
+    <string name="theme_toggle">Switch theme</string>
+    <string name="try_in_chat">Try a practice chat</string>
+    <string name="chat_incoming_1">Dinner tonight?</string>
+    <string name="chat_mine_1">Yes, the usual place.</string>
+    <string name="chat_incoming_2">What time can you make it?</string>
+    <string name="chat_name" translatable="false">Alex · Practice</string>
+    <string name="languages_max_three">Three languages selected. Remove one first.</string>
+    <string name="instructions_label">Your instructions</string>
+    <string name="instructions_default">Fix mistakes and repetitions. Keep my meaning and language.</string>
+    <string name="instructions_reset">Restore default</string>
+    <string name="privacy_home_off">Hex processes voice and text on this phone.</string>
+    <string name="privacy_home_voice">Recordings go to %1$s.</string>
+    <string name="privacy_home_text">Dictated text goes to %1$s.</string>
+    <string name="privacy_home_both">Recordings and dictated text go to %1$s.</string>
+    <string name="privacy_sent_to">Sent to %1$s</string>
+    <string name="privacy_row_voice">Voice recordings</string>
+    <string name="privacy_row_text">Dictated text</string>
+    <string name="privacy_row_typing">Typed text</string>
+    <string name="languages_chosen">Chosen</string>
+    <string name="languages_all">Other languages</string>
+    <!-- Settings › Languages › Add a language: one quiet row and the minimal pack page. -->
+    <string name="languages_add">Add a language</string>
+    <string name="language_packs_search">Search languages</string>
+    <string name="language_packs_offer_typing">Typing</string>
+    <string name="language_packs_offer_suggestions">Suggestions</string>
+    <string name="language_packs_not_available">Not available yet</string>
+    <string name="language_packs_try_later">Not available right now. Try again later.</string>
+    <string name="language_packs_installed">Installed</string>
+    <string name="language_packs_installing">Installing…</string>
+    <string name="language_packs_installing_for">Installing %1$s</string>
+    <string name="language_packs_remove">Remove</string>
+    <string name="language_packs_credits">Credits</string>
+    <string name="language_packs_credits_for">Credits for %1$s</string>
+    <string name="language_packs_credits_title">%1$s credits</string>
+    <!-- True in every state: downloads only go to GitHub, and typed text never leaves the phone. -->
+    <string name="language_packs_privacy">Downloads come from GitHub. Hex doesn\'t send GitHub what you type.</string>
+    <string name="language_packs_damaged">The pack file is damaged or incomplete.</string>
+    <string name="language_packs_needs_newer">This pack needs a newer version of Hex.</string>
+    <string name="language_packs_couldnt_save">Couldn\'t save the pack on this phone.</string>
+    <string name="language_packs_couldnt_remove">Couldn\'t remove the pack. Try again.</string>
+    <string name="language_packs_no_match">No language packs found.</string>
+    <string name="language_packs_more">More languages are on the way.</string>
+    <string name="language_packs_download_for">Download %1$s</string>
+    <string name="language_packs_mobile_data_for">Use mobile data for %1$s</string>
+    <string name="language_packs_cancel_for">Cancel download for %1$s</string>
+    <string name="language_packs_remove_for">Remove %1$s</string>
+    <string name="language_packs_progress_for">Downloading %1$s, %2$d%%</string>
+    <string name="provider_confirm_online_title">Send recordings online?</string>
+    <string name="provider_confirm_online_text">Recordings go to %1$s, outside this phone. The provider\'s privacy policy applies.</string>
+    <string name="provider_confirm_instructions_title">Send dictated text online?</string>
+    <string name="provider_confirm_instructions_text">Your text and instructions go to %1$s. The provider\'s privacy policy applies.</string>
+    <string name="provider_keep_off">Keep off</string>
+    <string name="provider_turn_on">Turn on</string>
+    <string name="provider_on_sent">On · Sent to %1$s</string>
+    <string name="privacy_p_provider">Using a provider sends recordings or dictated text to an outside service. Its privacy policy applies.</string>
+    <string name="practice_placeholder_sub">or start typing</string>
+    <string name="languages_keep_one">Keep at least one language selected.</string>
+    <string name="models_delete_active">Delete %1$s?
+Hex will switch to an available Whisper model.</string>
+    <string name="models_delete_inactive">Delete %1$s from this phone?</string>
+    <string name="models_delete_confirm">Delete model</string>
+    <string name="models_cancel_download">Cancel download</string>
+    <string name="chat_send_label">Add practice message</string>
+    <string name="theme_to_dark">Switch to dark theme</string>
+    <string name="theme_to_light">Switch to light theme</string>
+    <string name="test_online_note">Tap to send a test tone to %1$s</string>
+    <string name="test_instructions_note">Tap to send a sample and your instructions to %1$s</string>
+    <string name="ai_cleanup_reason_auth">Key rejected. Check your API key.</string>
+    <string name="ai_cleanup_reason_forbidden">Access denied. Check your account permissions.</string>
+    <string name="ai_cleanup_reason_notfound">Service or model not found. Check both names.</string>
+    <string name="ai_cleanup_reason_ratelimit">Too many requests. Try again later.</string>
+    <string name="ai_cleanup_reason_unavailable">Service unavailable. Try again later.</string>
+    <string name="online_reason_reply">The service returned no usable transcript. Check the model name.</string>
+    <string name="ai_cleanup_reason_too_large">The reply was too large. Check the model settings.</string>
+    <string name="ai_cleanup_reason_cancelled">Test cancelled. Try again.</string>
+    <string name="how_stays_on_phone_title">On this phone</string>
+    <string name="how_stays_on_phone_summary">Dictation works offline by default. Hex keeps no recording or transcript history.</string>
+    <string name="how_stays_on_phone_body">Online dictation and Instructions are off by default.\nHex processes recordings temporarily and keeps no recording or transcript history. Practice uses your current online settings and keeps no practice history.\nFormatting and saved-word rules run on this phone. Hex keeps your settings, saved words and downloaded speech models here.\nTyping: Hex gives typed text to the app you\'re using and doesn\'t send your keystrokes to online services. The app receiving your text decides how to use and store it.</string>
+    <string name="how_online_dictation_title">Online dictation</string>
+    <string name="how_online_dictation_summary">When enabled, your provider turns your recording into text.</string>
+    <string name="how_online_dictation_body">When online dictation is on, Hex sends your recording to the service you choose, which turns it into text. Alongside it, Hex sends the model name and, when available, a language code.\nWith both on, online dictation runs first, then Instructions can send the transcript to a different service.\nEach service follows its own privacy policy. Hex can\'t control what the provider keeps.</string>
+    <string name="how_instructions_title">Instructions</string>
+    <string name="how_instructions_summary">When enabled, your provider receives dictated text and your instructions.</string>
+    <string name="how_instructions_body">When Instructions is on, Hex sends your dictated text, your instructions and the model name. It doesn\'t send a recording for editing.\nEach service follows its own privacy policy. Hex can\'t control what the provider keeps.</string>
+    <string name="how_provider_note">Hex can\'t control what the provider keeps.</string>
+    <string name="how_stays_offline_title">When Hex stays offline</string>
+    <string name="how_stays_offline_summary">Hex skips online services in private fields. The keyboard blocks dictation in recognised password fields.</string>
+    <string name="how_stays_offline_body">Hex skips online editing for fewer than three words and online dictation when it detects no speech.\nThe Hex keyboard blocks dictation in recognised password fields.\nWhen an app requests private typing, Hex skips online services; no recording or transcript is sent online there.\nIn recognised email, web address and non-text fields, Hex skips online services; no recording or transcript is sent online there.\nIn either service\'s settings fields, Hex skips online services; no recording or transcript is sent online there.\nWhen online dictation fails, Hex tries to transcribe the same recording on this phone. When Instructions fails, Hex uses the original dictated text.</string>
+    <string name="how_keys_connections_title">API keys</string>
+    <string name="how_keys_connections_summary">Hex encrypts saved keys on this phone.</string>
+    <string name="how_keys_connections_body">Hex uses encrypted HTTPS connections and blocks redirects to other addresses.\nSaved keys are encrypted on this phone, and Hex sends each key only to its configured service.\nChanging the service address can delete its saved key and turn the service off.</string>
+    <string name="how_tests_downloads_title">Tests and downloads</string>
+    <string name="how_tests_downloads_summary">Tests contact your provider, even when the service is off.</string>
+    <string name="how_tests_downloads_body">Testing dictation sends a generated tone, even when online dictation is off, and doesn\'t use your microphone.\nTesting Instructions sends a fixed sample and your instructions, even when Instructions is off. Tests also send the selected model name and API key to the configured service.\nDownloading a speech model connects to a download server, which sees your IP address.\nGitHub sees the phone\'s internet address when a language is downloaded.</string>
+    <string name="how_saved_shared_title">Saved words</string>
+    <string name="how_saved_shared_summary">Hex stores your saved words on this phone.</string>
+    <string name="how_saved_shared_body">Saved corrections can include word pairs, counts and when you corrected them.\nImported words stay on this phone unless you export or share them.\nExported files contain the words and corrections you choose to include.\nWith Instructions on, saved spellings and corrections may appear in text sent to your provider.</string>
+    <string name="privacy_expanded">Expanded</string>
+    <string name="privacy_collapsed">Collapsed</string>
+    <string name="provider_title">Provider</string>
+    <string name="provider_use_instructions">Use instructions</string>
+    <string name="provider_use_online">Use online dictation</string>
+    <string name="provider_text_to_provider">Sends dictated text when on</string>
+    <string name="provider_text_to_host">Dictated text goes to %1$s</string>
+    <string name="provider_voice_to_provider">Sends voice when on</string>
+    <string name="provider_voice_to_host">Voice goes to %1$s</string>
+    <string name="provider_not_set_up">Set up provider</string>
+    <string name="provider_url_error_https">Enter a valid HTTPS server URL.</string>
+    <string name="provider_url_error_userinfo">Remove the username from the server URL.</string>
+    <string name="provider_url_error_query">Remove ? or # and everything after it.</string>
+    <string name="provider_privacy">Privacy</string>
+    <string name="provider_key_saved_a11y">API key saved</string>
+    <string name="provider_off_key_unavailable">Off · API key unavailable</string>
+    <string name="provider_key_unreadable">API key unavailable. Save a new key, then turn this on.</string>
+    <string name="provider_key_save_failed">Couldn\'t save the API key. Try again.</string>
+    <string name="provider_key_delete_failed">Couldn\'t delete the API key.</string>
+    <string name="provider_key_delete_retry">Retry</string>
+    <string name="provider_key_delete_saved">Delete saved key</string>
+    <string name="provider_paused_key_unavailable">Paused · API key unavailable</string>
+    <string name="provider_key_will_retry">Hex will try again when the key is available.</string>
+    <string name="provider_key_legacy_reconfirm">Enter your API key again to confirm this provider.</string>
+    <string name="provider_need_model">Enter a model name to test.</string>
+    <string name="provider_need_key">Enter an API key to test.</string>
+    <string name="provider_settings_changed">Settings changed. Test again.</string>
+</resources>
