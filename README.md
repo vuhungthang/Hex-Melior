@@ -4,8 +4,22 @@ A keyboard with dictation for Android, built from Hex by Anomaly.
 
 **Unofficial. Hex Melior is an independent fork of Hex by Anomaly. It is not affiliated with, endorsed by or supported by Anomaly. Please report problems with this app here, not to them.**
 
-| ![Hex listening while you dictate, on this phone, with cancel and finish buttons](screenshots/recording.png) | ![The Hex keyboard in use, with word suggestions above the keys](screenshots/keyboard.png) | ![Add a language screen offering the Polish typing pack for download](screenshots/add-language.png) |
-| --- | --- | --- |
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/keyboard.png" width="153" height="340" alt="Practice field with “What if I built Hex?” above the English keyboard"><br>English keyboard</td>
+    <td align="center"><img src="screenshots/recording.png" width="153" height="340" alt="Listening panel with cancel and finish controls"><br>On-device dictation</td>
+    <td align="center"><img src="screenshots/emoji.png" width="153" height="340" alt="Emoji picker in the practice field"><br>Emoji keyboard</td>
+    <td align="center"><img src="screenshots/font-size.png" width="153" height="340" alt="English keyboard with the font size set to 130%"><br>Larger letters</td>
+    <td align="center"><img src="screenshots/settings.png" width="153" height="340" alt="Settings with English selected and both sliders at 100%"><br>Keyboard settings</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/speech-models.png" width="153" height="340" alt="Available on-device speech models"><br>Speech models</td>
+    <td align="center"><img src="screenshots/add-language.png" width="153" height="340" alt="Add a language with the Polish typing pack"><br>Polish typing</td>
+    <td align="center"><img src="screenshots/provider.png" width="153" height="340" alt="Empty Server URL, Model and API key fields"><br>Online provider</td>
+    <td align="center"><img src="screenshots/keyboard-dark.png" width="153" height="340" alt="English practice keyboard in dark mode"><br>Dark keyboard</td>
+    <td align="center"><img src="screenshots/recording-dark.png" width="153" height="340" alt="Listening panel in dark mode"><br>Dark dictation</td>
+  </tr>
+</table>
 
 ## Why I made this
 
