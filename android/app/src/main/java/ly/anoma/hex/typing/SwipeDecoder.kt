@@ -31,7 +31,7 @@ import kotlin.math.sqrt
  * A letter without a key reads through the keys a person swipes for it: ß through s, French œ and æ
  * through o and e, a and e (iPhone drops those words). Nothing is built ahead or kept between swipes, and a
  * read touches only the mapped model and its own arrays, so it may run off the main thread. */
-internal class SwipeDecoder(val model: TypingModel, val parameters: Parameters = Parameters()) {
+internal class SwipeDecoder(val model: TypingModel, var parameters: Parameters = Parameters()) {
     /** iPhone's, tuned on synthetic swipes of the autocorrect benchmark's held-out dev sentences (English
      * and Spanish; experiment 2026-11-20-hex-swipe-typing), never its test sentences. */
     data class Parameters(
@@ -88,6 +88,9 @@ internal class SwipeDecoder(val model: TypingModel, val parameters: Parameters =
         val straightKeyCost: Double = 2.5,
         val cornerKeyCost: Double = 2.0,
         val straightAngle: Double = 20.0,
+        /** Keyboard › Swipe typing › Legacy swipe matching: rank by the quick pass alone, with no aligned
+         * pass over the best words (no pauses or turns weighed). Off, the aligned pass runs as tuned. */
+        val legacy: Boolean = false,
     ) {
         /** -ln of a point landing [squared] pitches² from a key's centre under a tight and a stray spread; 0 at the centre. */
         fun cost(squared: Double, sigma: Double, straying: Double): Double {
@@ -262,7 +265,15 @@ internal class SwipeDecoder(val model: TypingModel, val parameters: Parameters =
 
         val previousWord = previous?.let { model.index(it.lowercase()) } ?: -1
         val scored = ArrayList<Pair<Int, Double>>()
-        for (q in order.take(max(limit, p.shortlist))) {
+        if (p.legacy) {
+            // Legacy matching: the quick pass's order and costs are the reading, with no aligned pass.
+            for (q in order.take(limit)) {
+                val c = pool[q]
+                val word = words[c]
+                if (word >= 0 && model.neverSuggest.blocksFollowing(word, swears, previousWord)) continue
+                scored.add(word to quick[q])
+            }
+        } else for (q in order.take(max(limit, p.shortlist))) {
             val c = pool[q]
             val word = words[c]
             if (word >= 0 && model.neverSuggest.blocksFollowing(word, swears, previousWord)) continue
@@ -621,6 +632,12 @@ internal class SwipeReader(private val spatial: SpatialDecoder) {
     private val decoder = SwipeDecoder(spatial.model)
     private var builtFrom: PersonalWords? = null
     private var built = false
+
+    /** Keyboard › Swipe typing's sensitivity and legacy matching, as the settings stand now: the decoder is
+     * rebuilt with their parameters, so the next swipe reads with them. */
+    fun configure(sensitivity: ly.anoma.hex.keyboard.SwipeSensitivity, legacy: Boolean) {
+        decoder.parameters = sensitivity.parameters().copy(legacy = legacy)
+    }
 
     /** Swear words as Suggest swear words says, and the extra words again when your own words changed. */
     fun prepare(swears: Boolean) {

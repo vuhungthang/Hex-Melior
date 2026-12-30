@@ -2,10 +2,7 @@ package ly.anoma.hex
 
 import android.content.Context
 import android.content.SharedPreferences
-import ly.anoma.hex.keyboard.HeldDeleteWords
-import ly.anoma.hex.keyboard.HoldDelay
 import ly.anoma.hex.keyboard.HoldSpace
-import ly.anoma.hex.keyboard.KeyColor
 import ly.anoma.hex.speech.DictationLanguage
 import ly.anoma.hex.speech.SpeechPreferences
 import ly.anoma.hex.speech.Style
@@ -26,8 +23,14 @@ import ly.anoma.hex.typing.TypingPreferences
  * learnFixes, imported words, emoji pins, clipboard pins, and Android's personal dictionary
  * (which lives outside these files). Reset: the dictation language to Automatic (with "picked"
  * and recent languages cleared), translation, style, the dictation formatting switches, the
- * local clean-up switch, signature on/off (its text stays stored), dictation sounds, and every
- * other typing switch no longer shown. */
+ * local clean-up switch, signature on/off (its text stays stored), and dictation sounds —
+ * the speech behaviour this line still shows no switch for.
+ *
+ * Typing behaviour is no longer reset at all: the Keyboard hub (Settings › Keyboard) shows a
+ * switch for every typing preference this step used to return to its default, so a not-yet-run
+ * upgrade keeps the person's choices now that they can see and change them. The one typing
+ * choice still not offered is Hold space › Dictate, which becomes Change language; Cursor
+ * (and the older cursor switch it reads through) is kept as chosen. */
 internal object MinimalUpgrade {
     const val DONE = "minimalUpgradeDone"
 
@@ -68,57 +71,14 @@ internal object MinimalUpgrade {
             .putBoolean("signatureSameLine", false)
             .putBoolean("dictationSounds", false)
             .commit()
+        // Typing choices stay as chosen: Settings › Keyboard shows a switch for each of them now,
+        // so none returns to a default unseen. The one choice no page offers any more is Hold
+        // space › Dictate; it becomes switching language, while Cursor (and the older cursor
+        // switch it reads through) is kept.
         typing.edit()
-            .putBoolean(TypingPreferences.SUGGEST_SWEAR_WORDS, false)
-            .putBoolean("letterSymbols", false)
-            .putBoolean(TypingPreferences.NUMBER_ROW, false)
-            .putBoolean(TypingPreferences.LOCAL_CURRENCY, false)
-            .putBoolean(TypingPreferences.EMOJI_SUGGESTIONS, false)
-            .putBoolean(TypingPreferences.EMOJI_SEARCH, false)
-            .putBoolean(TypingPreferences.EMOJI_FAVOURITES, false)
-            .putBoolean(TypingPreferences.KEYBOARD_TOOLS, false)
-            .putBoolean(TypingPreferences.TOOLS_BETWEEN_WORDS, false)
-            .putBoolean(TypingPreferences.SMART_QUOTES, false)
-            .putBoolean(TypingPreferences.SWIPE_DELETE_LETTERS, false)
-            .putBoolean(TypingPreferences.DELETE_WORDS, false)
-            .putInt(TypingPreferences.DELETE_WORDS_DELAY, HeldDeleteWords.FIRST_GAP)
-            .putInt(TypingPreferences.DELETE_WORDS_SPEEDUP, HeldDeleteWords.SPEEDUP)
-            .putBoolean(TypingPreferences.ARABIC_LAYOUT, false)
-            .putBoolean(TypingPreferences.KOREAN_LAYOUT, false)
-            .putBoolean(TypingPreferences.MARKS_TAKE_FIX_SPACE, false)
-            .putBoolean(TypingPreferences.MARKS_KEEP_SPACE, false)
-            .putBoolean(TypingPreferences.HOLD_CLICK, false)
-            .putBoolean(TypingPreferences.SLIDE_TICKS, false)
-            .putBoolean(TypingPreferences.CLOSING_QUOTE_TAKES_SPACE, false)
-            .putBoolean(TypingPreferences.SWIFTKEY_LAYOUT, false)
-            .putBoolean(TypingPreferences.COMPACT_GERMAN, false)
-            .putBoolean(TypingPreferences.HUNGARIAN_QWERTY, false)
-            .putBoolean(TypingPreferences.LEARN_WORDS, false)
-            .putBoolean(TypingPreferences.ADAPTIVE_TOUCH, false)
-            .putBoolean(TypingPreferences.FAST_TAPS, false)
-            .putBoolean(TypingPreferences.LETTER_SPACES, false)
-            .putBoolean(TypingPreferences.SHIFTED_WORDS, false)
-            .putBoolean(TypingPreferences.CLIPBOARD_HISTORY, false)
-            .putBoolean(TypingPreferences.OFFER_COPIED, false)
-            .putBoolean(TypingPreferences.CLIPBOARD_KEYS, false)
-            .putBoolean(TypingPreferences.PASSWORD_MANAGER_SUGGESTIONS, false)
-            // Hold space back to switching language (this overrides the older cursor switch too).
-            .putString(TypingPreferences.HOLD_SPACE, HoldSpace.Languages.key)
-            .putBoolean(TypingPreferences.SPACE_HOLD_CURSOR, false)
-            .putBoolean(TypingPreferences.VOLUME_IN_MENU, false)
-            .putBoolean(TypingPreferences.RECENT_LANGUAGES_FIRST, false)
-            .putBoolean(TypingPreferences.KEY_CLICK_VOLUME, false)
-            .putBoolean(TypingPreferences.SILENT_KEYS, false)
-            .putBoolean(TypingPreferences.KEY_VIBRATION, false)
-            .putBoolean(TypingPreferences.VOICE_ONLY, false)
-            .putBoolean(TypingPreferences.VOICE_BAR_FROM_MENU, false)
-            .putBoolean(TypingPreferences.VOICE_BAR_FIRST, false)
-            .putString(TypingPreferences.HOLD_DELAY, HoldDelay.Default.key)
-            .putBoolean(TypingPreferences.KEY_COLORS, false)
-            .putString(TypingPreferences.KEY_COLOR, KeyColor.Automatic.key)
-            .putBoolean(TypingPreferences.HARDWARE_KEYBOARD, false)
-            .putBoolean(TypingPreferences.TEST_KEYBOARD_ON_HOME, false)
             .apply {
+                if (typing.getString(TypingPreferences.HOLD_SPACE, null) == HoldSpace.Dictation.key)
+                    putString(TypingPreferences.HOLD_SPACE, HoldSpace.Languages.key)
                 if (chosenTyping != null) putString(TypingPreferences.CHOSEN_TYPING, chosenTyping)
                 else remove(TypingPreferences.CHOSEN_TYPING)
             }

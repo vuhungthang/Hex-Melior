@@ -1,6 +1,7 @@
 package ly.anoma.hex.language
 
 import java.io.File
+import java.net.URL
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,15 @@ class DebugPackTest {
 
     private val ns = "http://schemas.android.com/apk/res/android"
     private fun Element.attr(name: String): String? = getAttributeNS(ns, name).ifEmpty { null }
+
+    @Test fun debugLoopbackInstallerOnlyAcceptsClearLoopbackHttp() {
+        assertTrue(DebugPackInstall.permitsLoopback(URL("http://127.0.0.1:8080/pl.zip")))
+        assertTrue(DebugPackInstall.permitsLoopback(URL("http://localhost:1234/pl.zip")))
+        assertFalse(DebugPackInstall.permitsLoopback(URL("https://127.0.0.1:8080/pl.zip")))
+        assertFalse(DebugPackInstall.permitsLoopback(URL("http://example.com:8080/pl.zip")))
+        assertFalse(DebugPackInstall.permitsLoopback(URL("http://user@127.0.0.1:8080/pl.zip")))
+        assertFalse(DebugPackInstall.permitsLoopback(URL("http://127.0.0.1/pl.zip")))
+    }
 
     @Test fun mergedDebugManifestHasNoComponentOtherAppsCanUseToReachPackInstall() {
         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }

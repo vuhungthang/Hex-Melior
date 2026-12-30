@@ -15,28 +15,31 @@ internal data class Suggestion(val text: String, val kind: Kind) {
     enum class Kind { Typed, Fix, Word, Next, Emoji }
 
     companion object {
-        /** The strip shows three slots. */
+        /** The strip shows three slots, or four for a swipe's readings with Words in the strip on 4. */
         const val SLOTS = 3
+        const val MAX_SLOTS = 4
         /** [slots] with [emoji] appended, dropping the least likely word to make room. A null
          * [emoji] leaves [slots] exactly as they were. */
-        fun withEmoji(slots: List<Suggestion>, emoji: String?): List<Suggestion> =
-            if (emoji == null) slots else slots.take(SLOTS - 1) + Suggestion(emoji, Kind.Emoji)
+        fun withEmoji(slots: List<Suggestion>, emoji: String?, count: Int = SLOTS): List<Suggestion> =
+            if (emoji == null) slots else slots.take(count.coerceIn(1, MAX_SLOTS) - 1) + Suggestion(emoji, Kind.Emoji)
 
         /** The strip's [SLOTS] slots in display order. With a [Kind.Typed] slot they show as given,
          * except that the emoji is padded into the last slot (so `[Typed]` plus an emoji leaves the
          * middle empty rather than putting it there). Without one, the likeliest word takes the
          * middle and the next the left, as Gboard and iPhone place them; the emoji keeps the last. */
-        fun place(slots: List<Suggestion>): List<Suggestion?> {
-            val shown = arrayOfNulls<Suggestion>(SLOTS)
+        fun place(slots: List<Suggestion>, count: Int = SLOTS): List<Suggestion?> {
+            val n = count.coerceIn(1, MAX_SLOTS)
+            val shown = arrayOfNulls<Suggestion>(n)
             val emoji = slots.firstOrNull { it.kind == Kind.Emoji }
             val words = slots.filter { it.kind != Kind.Emoji }
             if (slots.any { it.kind == Kind.Typed }) {
-                words.take(if (emoji == null) SLOTS else SLOTS - 1).forEachIndexed { i, slot -> shown[i] = slot }
+                words.take(if (emoji == null) n else n - 1).forEachIndexed { i, slot -> shown[i] = slot }
             } else {
-                shown[1] = words.getOrNull(0); shown[0] = words.getOrNull(1)
-                shown[2] = words.getOrNull(2)
+                if (n > 1) { shown[1] = words.getOrNull(0); shown[0] = words.getOrNull(1) }
+                else shown[0] = words.getOrNull(0)
+                for (i in 2 until n) shown[i] = words.getOrNull(i)
             }
-            if (emoji != null) shown[2] = emoji
+            if (emoji != null) shown[n - 1] = emoji
             return shown.toList()
         }
     }
@@ -90,6 +93,11 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         set(value) {
             if (value != field) { field = value; decision = null }
         }
+    /** Keyboard › Typing › Correction › Correction strength: Light ends single-word spellings only (no joins,
+     * revisions or multi-word splits); Standard is the behaviour this word always had; Strong also revises
+     * the word before when it was typed with an apostrophe. Read in [finish]. */
+    var correctionStrength: ly.anoma.hex.keyboard.CorrectionStrength =
+        ly.anoma.hex.keyboard.CorrectionStrength.Standard
     /** Settings › Keyboard › Auto-capitalisation (iOS AutocorrectEngine.addsCapitals). Off, nothing adds a
      * capital you didn't type: "i" stays "i", "monday" "monday", German nouns as typed, the strip and its
      * predictions lowercase; your own words and shortcuts keep theirs. */
@@ -545,8 +553,11 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         finished = null; pending = null
         if (standIn || token.isEmpty() || (ending == '.' && token.lowercase(Locale.ROOT) in abbreviations)) return null
         var result: Correction? = null
+        val light = correctionStrength == ly.anoma.hex.keyboard.CorrectionStrength.Light
+        val strong = correctionStrength == ly.anoma.hex.keyboard.CorrectionStrength.Strong
         // Joins read the taps on the drawn keys alone: Adaptive touch never joins two words its own way.
-        if (word?.taps != null && word.space != null && spatial && !literalOnly && drawn.size == token.length &&
+        // Correction strength Light makes no joins.
+        if (!light && word?.taps != null && word.space != null && spatial && !literalOnly && drawn.size == token.length &&
             listOf(word.typed, token).none { it.lowercase(Locale.ROOT) in shorthand || decoder.personal?.owns(it) == true }) {
             val prev = previousWord(before.dropLast(word.text.length + 1)).takeIf { it.isNotEmpty() }
             decoder.merge(word.typed.lowercase(Locale.ROOT), word.taps, word.space, word.reach, token.lowercase(Locale.ROOT), drawn,
@@ -556,12 +567,16 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
             }
         }
         if (result == null) {
+            // Correction strength Light makes no multi-word splits either: a fix that would put a space
+            // in the word it ends is left as typed.
             val fix = replacement()?.takeUnless { blocked(token, commit(it)) }
+                ?.takeUnless { light && ' ' in it }
             val now = fix ?: token
             // A word typed or corrected with an apostrophe is left as it is, whether that apostrophe
             // is straight or the smart ’ (Labs › Keyboard › Smart quotes), and so is a Portuguese word
-            // typed with an accent held for it.
-            val revised = if (word != null && '\'' !in lookup(word.typed) &&
+            // typed with an accent held for it. Correction strength Strong revises it anyway, and Light
+            // revises nothing.
+            val revised = if (!light && word != null && (strong || '\'' !in lookup(word.typed)) &&
                 !ContextWords.keepsTypedAccent(model.language, word.typed))
                 revision(word.text, now)?.takeUnless { blocked(word.text + " " + token, commit("$it $now")) }
             else null

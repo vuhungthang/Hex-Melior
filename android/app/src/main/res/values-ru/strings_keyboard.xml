@@ -109,4 +109,6 @@
     <string name="keyboard_cleanup_not_cleaning">Редактирование отклонено. Вставлен оригинал.</string>
     <string name="keyboard_cleanup_bad_url">Вставлен оригинал. Проверьте адрес редактирования.</string>
     <string name="keyboard_cleanup_skipped">Редактирование пропущено. Вставлен оригинал.</string>
+    <string name="settings_auto_capitalisation">Автоматическая заглавная буква</string>
+    <string name="settings_auto_capitalisation_detail">Делает заглавной начало предложений</string>
 </resources>

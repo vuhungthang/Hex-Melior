@@ -73,9 +73,17 @@ class LanguagePackStoreTest {
     }
 
     private fun installLocal(store: LanguagePackStore, fixture: PackTestFixtures.Fixture, id: String = "pl") {
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(store, id, fixture.zip))
+        assertEquals(PackResult.Done, store.debugInstallFile(id, fixture.zip))
         assertEquals(PackState.Installed, await(store, id) { it is PackState.Installed })
     }
+
+    /** Seeds a resume/cancel test through the store's own debug URL entry point, with the same
+     * clear-loopback HTTP predicate the debug source set supplies in production. */
+    private fun installLoopback(store: LanguagePackStore, id: String, url: String): PackResult =
+        store.debugInstallUrl(id, URL(url)) { target ->
+            target.protocol == "http" && target.userInfo == null && target.port > 0 &&
+                (target.host.equals("127.0.0.1", true) || target.host.equals("localhost", true))
+        }
 
     @Test fun bundledCataloguePinsTheTrialPackToTheGitHubReleaseAsset() {
         val entry = LanguagePackCatalogue.bundled.single()
@@ -222,25 +230,18 @@ class LanguagePackStoreTest {
         val dir = root()
         val fixture = PackTestFixtures.fixture(dir.resolve("fixtures"))
         val store = store(dir, listOf(fixture.entry), debug = false)
-        assertEquals(PackResult.Refused(PackError.Disabled), DebugPackInstall.fromFile(store, "pl", fixture.zip))
+        assertEquals(PackResult.Refused(PackError.Disabled), store.debugInstallFile("pl", fixture.zip))
         assertEquals(PackState.Available, store.state("pl"))
         assertNull(store.installedForLanguage("pl"))
         assertEquals(PackResult.Refused(PackError.Disabled),
-            DebugPackInstall.fromLoopback(store, "pl", "http://127.0.0.1:9/pl.zip"))
-
-        assertTrue(DebugPackInstall.permitsLoopback(URL("http://127.0.0.1:8080/pl.zip")))
-        assertTrue(DebugPackInstall.permitsLoopback(URL("http://localhost:1234/pl.zip")))
-        assertFalse(DebugPackInstall.permitsLoopback(URL("https://127.0.0.1:8080/pl.zip")))
-        assertFalse(DebugPackInstall.permitsLoopback(URL("http://example.com:8080/pl.zip")))
-        assertFalse(DebugPackInstall.permitsLoopback(URL("http://user@127.0.0.1:8080/pl.zip")))
-        assertFalse(DebugPackInstall.permitsLoopback(URL("http://127.0.0.1/pl.zip")))
+            installLoopback(store, "pl", "http://127.0.0.1:9/pl.zip"))
     }
 
     @Test fun corruptedTruncatedAndWrongHashArchivesAreRejected() {
         val dir = root()
         val corrupt = PackTestFixtures.binaryFixture(dir.resolve("corrupt"), ByteArray(128) { 7 })
         val corruptStore = store(dir.resolve("store-corrupt"), listOf(corrupt.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(corruptStore, "pl", corrupt.zip))
+        assertEquals(PackResult.Done, corruptStore.debugInstallFile("pl", corrupt.zip))
         assertEquals(PackState.Failed(PackError.Archive),
             await(corruptStore) { it is PackState.Failed })
         assertNull(corruptStore.installedForLanguage("pl"))
@@ -249,14 +250,14 @@ class LanguagePackStoreTest {
         val truncatedBytes = good.bytes.copyOf(good.bytes.size - 32)
         val truncated = PackTestFixtures.binaryFixture(dir.resolve("truncated"), truncatedBytes)
         val truncatedStore = store(dir.resolve("store-truncated"), listOf(truncated.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(truncatedStore, "pl", truncated.zip))
+        assertEquals(PackResult.Done, truncatedStore.debugInstallFile("pl", truncated.zip))
         assertEquals(PackState.Failed(PackError.Archive),
             await(truncatedStore) { it is PackState.Failed })
         assertNull(truncatedStore.installedForLanguage("pl"))
 
         val wrongHashEntry = good.entry.copy(sha256 = "0".repeat(64))
         val wrongHashStore = store(dir.resolve("store-hash"), listOf(wrongHashEntry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(wrongHashStore, "pl", good.zip))
+        assertEquals(PackResult.Done, wrongHashStore.debugInstallFile("pl", good.zip))
         assertEquals(PackState.Failed(PackError.Checksum),
             await(wrongHashStore) { it is PackState.Failed })
         assertNull(wrongHashStore.installedForLanguage("pl"))
@@ -300,7 +301,7 @@ class LanguagePackStoreTest {
         files["pl.valid"] = ByteArray(300_000) { 'a'.code.toByte() }
         val big = PackTestFixtures.fixture(dir.resolve("big"), files = files)
         val totalStore = store(dir.resolve("store-big"), listOf(big.entry), limits = PackLimits(maxTotalBytes = 3_700_000L))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(totalStore, "pl", big.zip))
+        assertEquals(PackResult.Done, totalStore.debugInstallFile("pl", big.zip))
         assertEquals(PackState.Failed(PackError.Archive), await(totalStore) { it is PackState.Failed })
         assertNull(totalStore.installedForLanguage("pl"))
     }
@@ -311,7 +312,7 @@ class LanguagePackStoreTest {
             extra = mapOf("../evil.txt" to "bad".toByteArray()))
         val traversalRoot = dir.resolve("traversal")
         val traversalStore = store(traversalRoot, listOf(traversal.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(traversalStore, "pl", traversal.zip))
+        assertEquals(PackResult.Done, traversalStore.debugInstallFile("pl", traversal.zip))
         assertEquals(PackState.Failed(PackError.Archive), await(traversalStore) { it is PackState.Failed })
         assertNull(traversalStore.installedForLanguage("pl"))
         assertFalse(File(dir, "evil.txt").exists())
@@ -321,7 +322,7 @@ class LanguagePackStoreTest {
         val unexpected = PackTestFixtures.fixture(dir.resolve("fixture-unexpected"),
             extra = mapOf("payload.dex" to "dex".toByteArray()))
         val unexpectedStore = store(dir.resolve("unexpected"), listOf(unexpected.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(unexpectedStore, "pl", unexpected.zip))
+        assertEquals(PackResult.Done, unexpectedStore.debugInstallFile("pl", unexpected.zip))
         assertEquals(PackState.Failed(PackError.Archive), await(unexpectedStore) { it is PackState.Failed })
         assertNull(unexpectedStore.installedForLanguage("pl"))
 
@@ -329,7 +330,7 @@ class LanguagePackStoreTest {
         val executableFiles = PackTestFixtures.defaultFiles(layoutBytes = elf)
         val executable = PackTestFixtures.fixture(dir.resolve("fixture-exec"), files = executableFiles)
         val executableStore = store(dir.resolve("exec"), listOf(executable.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(executableStore, "pl", executable.zip))
+        assertEquals(PackResult.Done, executableStore.debugInstallFile("pl", executable.zip))
         assertEquals(PackState.Failed(PackError.Archive), await(executableStore) { it is PackState.Failed })
         assertNull(executableStore.installedForLanguage("pl"))
     }
@@ -341,7 +342,7 @@ class LanguagePackStoreTest {
             caseNo++
             val fixture = PackTestFixtures.fixture(dir.resolve("case-$caseNo"), files = files)
             val s = store(dir.resolve("store-case-$caseNo"), listOf(fixture.entry))
-            assertEquals(PackResult.Done, DebugPackInstall.fromFile(s, "pl", fixture.zip))
+            assertEquals(PackResult.Done, s.debugInstallFile("pl", fixture.zip))
             assertEquals(PackState.Failed(PackError.Manifest), await(s) { it is PackState.Failed })
             assertNull(s.installedForLanguage("pl"))
         }
@@ -380,7 +381,7 @@ class LanguagePackStoreTest {
         val dir = root()
         val fixture = PackTestFixtures.fixture(dir.resolve("fixtures"), minApp = 9)
         val store = store(dir.resolve("store"), listOf(fixture.entry), appVersion = 8)
-        assertEquals(PackResult.Refused(PackError.AppTooOld), DebugPackInstall.fromFile(store, "pl", fixture.zip))
+        assertEquals(PackResult.Refused(PackError.AppTooOld), store.debugInstallFile("pl", fixture.zip))
         assertEquals(PackState.Failed(PackError.AppTooOld), store.state("pl"))
         assertNull(store.installedForLanguage("pl"))
 
@@ -388,7 +389,7 @@ class LanguagePackStoreTest {
         val disagreeing = PackTestFixtures.fixture(dir.resolve("fixtures-disagree"),
             minApp = 8, manifestMinApp = 9)
         val disagreeStore = store(dir.resolve("store-disagree"), listOf(disagreeing.entry), appVersion = 8)
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(disagreeStore, "pl", disagreeing.zip))
+        assertEquals(PackResult.Done, disagreeStore.debugInstallFile("pl", disagreeing.zip))
         assertEquals(PackState.Failed(PackError.Manifest), await(disagreeStore) { it is PackState.Failed })
     }
 
@@ -398,13 +399,13 @@ class LanguagePackStoreTest {
         val cut = fixture.bytes.size / 2
         val server = serveResume(fixture.bytes, cut)
         val store = store(dir.resolve("store"), listOf(fixture.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromLoopback(store, "pl", server.url))
+        assertEquals(PackResult.Done, installLoopback(store, "pl", server.url))
         assertEquals(PackState.Failed(PackError.Network), await(store) { it is PackState.Failed })
         assertNull(store.installedForLanguage("pl"))
         val partDir = File(dir.resolve("store"), "partial")
         assertTrue("partial download should be kept for resume", partDir.listFiles().orEmpty().any { it.length() == cut.toLong() })
 
-        assertEquals(PackResult.Done, DebugPackInstall.fromLoopback(store, "pl", server.url))
+        assertEquals(PackResult.Done, installLoopback(store, "pl", server.url))
         assertEquals(PackState.Installed, await(store) { it is PackState.Installed })
         assertEquals(1, store.installedForLanguage("pl")!!.version)
         val requests = server.awaitRequests(2)
@@ -417,7 +418,7 @@ class LanguagePackStoreTest {
         val fixture = PackTestFixtures.fixture(dir.resolve("fixtures"))
         val server = serveSlow(fixture.bytes, fixture.bytes.size / 2)
         val store = store(dir.resolve("store"), listOf(fixture.entry))
-        assertEquals(PackResult.Done, DebugPackInstall.fromLoopback(store, "pl", server.url))
+        assertEquals(PackResult.Done, installLoopback(store, "pl", server.url))
         await(store) { it is PackState.Downloading && it.percent > 0 }
         assertEquals(PackResult.Done, store.cancel("pl"))
         assertEquals(PackState.Available, store.state("pl"))
@@ -441,7 +442,7 @@ class LanguagePackStoreTest {
         assertTrue(storeV2.awaitBackgroundChecks())
         assertEquals(PackState.Installed, storeV2.state("pl"))
         assertEquals(1, storeV2.installedForLanguage("pl")!!.version)
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(storeV2, "pl", badV2.zip))
+        assertEquals(PackResult.Done, storeV2.debugInstallFile("pl", badV2.zip))
         assertEquals(PackState.Failed(PackError.Layout), await(storeV2) { it is PackState.Failed })
         val still = storeV2.installedForLanguage("pl")
         assertNotNull(still)
@@ -458,7 +459,7 @@ class LanguagePackStoreTest {
         val storeV2Good = store(dir.resolve("store"), listOf(goodV2.entry))
         assertTrue(storeV2Good.awaitBackgroundChecks())
         assertEquals(1, storeV2Good.installedForLanguage("pl")!!.version)
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(storeV2Good, "pl", goodV2.zip))
+        assertEquals(PackResult.Done, storeV2Good.debugInstallFile("pl", goodV2.zip))
         assertEquals(PackState.Installed, await(storeV2Good) { it is PackState.Installed })
         val updated = storeV2Good.installedForLanguage("pl")!!
         assertEquals(2, updated.version)
@@ -518,7 +519,7 @@ class LanguagePackStoreTest {
             }
         }
         started.await(5, TimeUnit.SECONDS)
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(store, "pl", fixture.zip))
+        assertEquals(PackResult.Done, store.debugInstallFile("pl", fixture.zip))
         assertEquals(PackState.Installed, await(store) { it is PackState.Installed })
         stop.set(true)
         poller.join(5_000)

@@ -5,9 +5,12 @@ import android.content.SharedPreferences
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Locale
+import ly.anoma.hex.keyboard.CorrectionStrength
 import ly.anoma.hex.keyboard.CustomHeight
 import ly.anoma.hex.keyboard.KeyboardFont
 import ly.anoma.hex.keyboard.HardwareShortcut
+import ly.anoma.hex.keyboard.HeightLearning
+import ly.anoma.hex.keyboard.SwipeSensitivity
 import ly.anoma.hex.keyboard.HeldDeleteWords
 import ly.anoma.hex.keyboard.HoldDelay
 import ly.anoma.hex.keyboard.KeyClick
@@ -15,6 +18,7 @@ import ly.anoma.hex.keyboard.KeyVibration
 import ly.anoma.hex.keyboard.KeyboardHeight
 import ly.anoma.hex.keyboard.KeyColor
 import ly.anoma.hex.keyboard.HoldSpace
+import kotlin.math.roundToInt
 import ly.anoma.hex.speech.Spoken
 
 internal class TypingPreferences(private val prefs: SharedPreferences) {
@@ -57,6 +61,45 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var swipe: Boolean
         get() = prefs.getBoolean("swipe", true)
         set(value) { prefs.edit().putBoolean("swipe", value).apply() }
+    /** Keyboard › Typing › Correction › Correction strength: Light, Standard or Strong, Standard until chosen. */
+    var correctionStrength: CorrectionStrength
+        get() = CorrectionStrength.of(prefs.getString(CORRECTION_STRENGTH, null))
+        set(value) { prefs.edit().putString(CORRECTION_STRENGTH, value.key).apply() }
+    /** Keyboard › Typing › Correction › Double-space for period: two spaces after a word become ". ", on by
+     * default, as it always has been; off, the second space stays a space. */
+    var doubleSpacePeriod: Boolean
+        get() = prefs.getBoolean(DOUBLE_SPACE_PERIOD, true)
+        set(value) { prefs.edit().putBoolean(DOUBLE_SPACE_PERIOD, value).apply() }
+    /** Keyboard › Punctuation & spacing › Auto-space after punctuation: a clause mark that takes a picked or
+     * fixed word's space puts a space after itself ("here", "," gives "here, "), on by default. */
+    var autoSpaceAfterPunctuation: Boolean
+        get() = prefs.getBoolean(AUTO_SPACE_AFTER_PUNCTUATION, true)
+        set(value) { prefs.edit().putBoolean(AUTO_SPACE_AFTER_PUNCTUATION, value).apply() }
+    /** Keyboard › Swipe typing › Swipe sensitivity: Gentle, Standard or Responsive, Standard until chosen. */
+    var swipeSensitivity: SwipeSensitivity
+        get() = SwipeSensitivity.of(prefs.getString(SWIPE_SENSITIVITY, null))
+        set(value) { prefs.edit().putString(SWIPE_SENSITIVITY, value.key).apply() }
+    /** Keyboard › Swipe typing › Words in the strip: how many readings a swipe offers after the word it
+     * chose, 3 or 4, in that many slots; 3 until moved. */
+    var swipeSuggestionCount: Int
+        get() = prefs.getInt(SWIPE_SUGGESTION_COUNT, 3).coerceIn(3, 4)
+        set(value) { prefs.edit().putInt(SWIPE_SUGGESTION_COUNT, value.coerceIn(3, 4)).apply() }
+    /** Keyboard › Swipe typing › Legacy swipe matching: the quick pass alone ranks a swipe, without the
+     * aligned pass that re-reads the best words along the finger's pauses and turns. Off by default. */
+    var swipeLegacy: Boolean
+        get() = prefs.getBoolean(SWIPE_LEGACY, false)
+        set(value) { prefs.edit().putBoolean(SWIPE_LEGACY, value).apply() }
+    /** Keyboard › Prediction & dictionaries › Next-word suggestions: the words that may follow after a space,
+     * on by default. */
+    var nextWordSuggestions: Boolean
+        get() = prefs.getBoolean(NEXT_WORD_SUGGESTIONS, true)
+        set(value) { prefs.edit().putBoolean(NEXT_WORD_SUGGESTIONS, value).apply() }
+    /** Keyboard › Appearance › Keyboard height › Learn from typing: the height adapts slowly from typing
+     * signals ([HeightLearning], via [recordHeightOutcome]). On by default; a manual drag wins until enough
+     * new words have been typed for a fresh signal. */
+    var adaptiveKeyboardHeight: Boolean
+        get() = prefs.getBoolean(ADAPTIVE_KEYBOARD_HEIGHT, true)
+        set(value) { prefs.edit().putBoolean(ADAPTIVE_KEYBOARD_HEIGHT, value).apply() }
     var popups: Boolean
         get() = prefs.getBoolean("popups", true)
         set(value) { prefs.edit().putBoolean("popups", value).apply() }
@@ -329,7 +372,9 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var customHeightPercent: Int
         get() = CustomHeight.clamp(prefs.getInt(CUSTOM_HEIGHT_PERCENT, height.percent))
         set(value) { prefs.edit().putInt(CUSTOM_HEIGHT_PERCENT, CustomHeight.clamp(value)).apply() }
-    /** The rows' step as a share of Normal's: [height]'s, or the slider's with the lab on. */
+    /** The rows' step as a share of Normal's: [height]'s step, or the dragged/learned percent while
+     * [customHeight] stands (Keyboard › Appearance › Keyboard height: a drag, or Learn from typing, sets it;
+     * no percent is ever shown in the interface). */
     val heightShare: Float get() = if (customHeight) customHeightPercent / 100f else height.share
     /** Settings › Keyboard height: the slider's stored percent, or the earlier named/custom choice unchanged until moved. */
     var heightPercent: Int
@@ -343,6 +388,50 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         get() = KeyboardFont.clamp(prefs.getInt(KEYBOARD_FONT_PERCENT, KeyboardFont.DEFAULT))
         set(value) { prefs.edit().putInt(KEYBOARD_FONT_PERCENT, KeyboardFont.clamp(value)).apply() }
     val keyboardFontShare: Float get() = keyboardFontPercent / 100f
+    /** The same share under the v3 pages' name for it. */
+    val fontShare: Float get() = keyboardFontShare
+    /** A height outcome's counting, for Learn from typing: words ended and words autocorrect fixed among
+     * them, since the last evaluation or manual drag. Counts only, never words. */
+    private var heightWords: Int
+        get() = prefs.getInt(ADAPTIVE_HEIGHT_WORDS, 0)
+        set(value) { prefs.edit().putInt(ADAPTIVE_HEIGHT_WORDS, value).apply() }
+    private var heightMisses: Int
+        get() = prefs.getInt(ADAPTIVE_HEIGHT_MISSES, 0)
+        set(value) { prefs.edit().putInt(ADAPTIVE_HEIGHT_MISSES, value).apply() }
+    /** Forgets the signals counted so far: after a manual drag or a reset, learning needs a fresh window of
+     * words before it may move the height again, so the drag stands. */
+    fun resetHeightLearning() {
+        prefs.edit().remove(ADAPTIVE_HEIGHT_WORDS).remove(ADAPTIVE_HEIGHT_MISSES).apply()
+    }
+    /** The height a drag on Keyboard height's preview settled on: kept as [customHeightPercent], and the
+     * learning counters start again from here. */
+    fun setDraggedHeightPercent(percent: Int) {
+        prefs.edit().putBoolean(CUSTOM_HEIGHT, true)
+            .putInt(CUSTOM_HEIGHT_PERCENT, CustomHeight.clamp(percent)).apply()
+        resetHeightLearning()
+    }
+    /** Keyboard height › Reset to default: back to Normal's step, no learned or dragged height kept. */
+    fun resetHeightToDefault() {
+        height = KeyboardHeight.Normal
+        customHeight = false
+        customHeightPercent = KeyboardHeight.Normal.percent
+        resetHeightLearning()
+    }
+    /** One word ended while typing ([missed] when autocorrect fixed it, or its fix was undone): counted for
+     * Learn from typing, and every [HeightLearning.WINDOW] words the height steps as [HeightLearning.next]
+     * reads them, kept as the custom percent. With learning off the counts are dropped, on the device only. */
+    fun recordHeightOutcome(missed: Boolean) {
+        if (!adaptiveKeyboardHeight) { resetHeightLearning(); return }
+        val words = heightWords + 1
+        val misses = heightMisses + if (missed) 1 else 0
+        if (words < HeightLearning.WINDOW) {
+            heightWords = words; heightMisses = misses; return
+        }
+        val current = (heightShare * 100).roundToInt()
+        val next = HeightLearning.next(current, misses, words)
+        prefs.edit().putBoolean(CUSTOM_HEIGHT, true).putInt(CUSTOM_HEIGHT_PERCENT, next)
+            .remove(ADAPTIVE_HEIGHT_WORDS).remove(ADAPTIVE_HEIGHT_MISSES).apply()
+    }
     /** Labs › Keyboard › Hold delay: Default (today's timing) until another step is chosen. */
     var holdDelay: HoldDelay
         get() = HoldDelay.of(prefs.getString(HOLD_DELAY, null))
@@ -468,5 +557,15 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val HARDWARE_SHORTCUT = "hardwareShortcut"
         const val HARDWARE_SHORTCUT_HOLD = "hardwareShortcutHold"
         const val TEST_KEYBOARD_ON_HOME = "testKeyboardOnHome"
+        const val CORRECTION_STRENGTH = "correctionStrength"
+        const val DOUBLE_SPACE_PERIOD = "doubleSpacePeriod"
+        const val AUTO_SPACE_AFTER_PUNCTUATION = "autoSpaceAfterPunctuation"
+        const val SWIPE_SENSITIVITY = "swipeSensitivity"
+        const val SWIPE_SUGGESTION_COUNT = "swipeSuggestionCount"
+        const val SWIPE_LEGACY = "swipeLegacy"
+        const val NEXT_WORD_SUGGESTIONS = "nextWordSuggestions"
+        const val ADAPTIVE_KEYBOARD_HEIGHT = "adaptiveKeyboardHeight"
+        const val ADAPTIVE_HEIGHT_WORDS = "adaptiveHeightWords"
+        const val ADAPTIVE_HEIGHT_MISSES = "adaptiveHeightMisses"
     }
 }

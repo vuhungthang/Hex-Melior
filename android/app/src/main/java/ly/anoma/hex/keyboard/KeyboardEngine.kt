@@ -717,6 +717,7 @@ internal class KeyboardEngine(
             active.spatial == feedback.spatial && active.token.isNotEmpty() && wordBeforeCursorMatches(active) &&
             (pendingPack || (active.standIn == standIn && active.decoder.model.language == language))) {
             active.addsCapitals = feedback.autoCapitalize
+            active.correctionStrength = feedback.correctionStrength
             showPlane(); showSuggestions(active); return
         }
         autocorrectCapable = allowsAutocorrect(language)
@@ -730,6 +731,7 @@ internal class KeyboardEngine(
                         it.suggestSwearWords = feedback.suggestSwearWords
                         it.letterSpaces = feedback.letterSpaces
                         it.shiftedWords = feedback.shiftedWords
+                        it.correctionStrength = feedback.correctionStrength
                         it.addsCapitals = feedback.autoCapitalize
                         it.adaptive = adaptive
                         it.fastTaps = fast
@@ -846,10 +848,12 @@ internal class KeyboardEngine(
     /** The word being typed's strip, its words kept in their slots ([SteadyStrip]). */
     private fun showWord(token: String, slots: List<Suggestion>, typed: Suggestion?, early: Boolean = false) =
         surface?.shown(steady.arrange(token, slots, typed, early))
-    /** Any other strip (next words, a swipe's, nothing): the next word's strip is laid out afresh. */
-    private fun showStrip(slots: List<Suggestion>) {
+    /** Any other strip (next words, a swipe's, nothing): the next word's strip is laid out afresh.
+     * [count] is how many slots it lays out: three, or four for a swipe's readings with Words in
+     * the strip on 4. */
+    private fun showStrip(slots: List<Suggestion>, count: Int = Suggestion.SLOTS) {
         steady.forget()
-        surface?.suggestions(slots)
+        surface?.suggestions(slots, count)
     }
     /** The current word's emoji when Labs › Keyboard › Emoji suggestions is on and the word names
      * one. The bundled list is read off the main thread the first time; once it is in memory this
@@ -875,7 +879,7 @@ internal class KeyboardEngine(
      * sentence's end with Labs › Keyboard › Keyboard tools between words on too. */
     private fun showPredictions(before: String?) {
         val w = word
-        showStrip(if (w != null && before != null && !symbols && canEndWord() &&
+        showStrip(if (feedback.nextWordSuggestions && w != null && before != null && !symbols && canEndWord() &&
             !KeyboardTools.showsInEmptyField(feedback.keyboardTools, before) { afterOnce() } &&
             !KeyboardTools.showsAfterSentence(feedback.keyboardTools && feedback.toolsBetweenWords, before))
             w.predictions(before, capitalize = capsWanted()).map { shown(Suggestion(it, Suggestion.Kind.Next)) } else emptyList())
@@ -1234,6 +1238,7 @@ internal class KeyboardEngine(
             }
             sameAnchor(pickedAnchor, b) -> { clearSpaces(); spaceAnchor = b; spaceAt = now; showPredictions(b); return }
             (word != null || (wordField && literalLayout && !telexEnabled())) && !exactField && sameAnchor(spaceAnchor, b) &&
+                feedback.doubleSpacePeriod &&
                 now - spaceAt <= SpaceRules.DOUBLE_SPACE_MS && SpaceRules.periodFits(b) -> {
                 clearSpaces()
                 if (replace(" ", ". ")) { resetTyping(); showPredictions(advanceBefore(b, 1, ". ")); inputDone(); return }
@@ -1261,6 +1266,7 @@ internal class KeyboardEngine(
                 val fix = w.finish(' ', point, grid, ::smartWord) { orig, repl -> feedback.blocked(lang, orig, repl) }
                 if (fix != null && replace(fix.original, fix.replacement + " ")) {
                     cancelChip()
+                    feedback.recordHeightOutcome(missed = true)
                     undo = Undo(lang, fix.original, fix.replacement, speed)
                     if (expectedCaret >= 0) recordExpectedCaret(expectedCaret + fix.replacement.length + 1 - fix.original.length)
                     teachEnd(b, fix); w.reset()
@@ -1271,6 +1277,7 @@ internal class KeyboardEngine(
                 }
             }
         }
+        if (w != null) feedback.recordHeightOutcome(missed = false)
         teachEnd(b); learnKept(b)
         val ok = commitSeparator(" ")
         if (ok) afterSpace(now, advanceBefore(b, 0, " ")) else inputDone()
@@ -1341,7 +1348,8 @@ internal class KeyboardEngine(
             clearSpaces()
             // Labs › Keyboard › Space after punctuation: the space goes after the mark instead ("here, "), and a space
             // typed next is swallowed as one after a pick is.
-            val moves = feedback.marksKeepSpace && SpaceRules.movesPickedSpace(value[0], exactField)
+            val moves = (feedback.marksKeepSpace || feedback.autoSpaceAfterPunctuation) &&
+                SpaceRules.movesPickedSpace(value[0], exactField)
             val inserted = if (moves) "$value " else value
             if (replace(" ", inserted)) {
                 resetTyping()
@@ -1370,6 +1378,7 @@ internal class KeyboardEngine(
                 val fix = w.finish(value[0], commit = ::smartWord) { orig, repl -> feedback.blocked(lang, orig, repl) }
                 if (fix != null && replace(fix.original, fix.replacement + value)) {
                     cancelChip()
+                    feedback.recordHeightOutcome(missed = true)
                     val caretBase = if (expectedCaret >= 0) expectedCaret else selStart
                     teachEnd(text, fix)
                     w.reset()
@@ -1711,7 +1720,10 @@ internal class KeyboardEngine(
         // A word delete took back stays remembered for this swipe; anything else ends the Undo dictation offer.
         if (dictated != null) offerUndo(null)
         continuation.clear(); cancelChip(); forgetSwipe(); adaptive?.forget()
-        val reader = w.decoder.swipe.also { it.prepare(feedback.suggestSwearWords) }
+        val reader = w.decoder.swipe.also {
+            it.configure(feedback.swipeSensitivity, feedback.swipeLegacy)
+            it.prepare(feedback.suggestSwearWords)
+        }
         swiping = true
         showStrip(emptyList())
         val b = before()
@@ -1751,7 +1763,7 @@ internal class KeyboardEngine(
         if (!commitToTarget(inserted)) return
         swiped = Swiped(text, alternatives); takenBack = null
         swipeAnchor = advanceBefore(anchorBefore, 0, inserted)
-        showStrip(alternatives.map { Suggestion(it, Suggestion.Kind.Word) })
+        showStrip(alternatives.map { Suggestion(it, Suggestion.Kind.Word) }, feedback.swipeSuggestionCount)
         inputDone()
     }
 
@@ -1786,14 +1798,16 @@ internal class KeyboardEngine(
     /** The strip's other readings after a swipe, cased as its word is; a reading that is one of your shortcuts shows
      * as its phrase (the swiped word's first), which space never puts in. */
     private fun swipeAlternatives(w: TypingWord, readings: List<String>, capital: Boolean, beforeText: String): List<String> {
-        val out = ArrayList<String>(3)
+        // Words in the strip caps what a swipe offers after the chosen word, in as many slots.
+        val offered = feedback.swipeSuggestionCount
+        val out = ArrayList<String>(offered)
         fun phrase(reading: String) = w.decoder.personal?.shortcut(
             if (capital) reading.replaceFirstChar { it.uppercase(java.util.Locale.ROOT) } else reading)
         phrase(readings.first())?.let(out::add)
         for (r in readings.drop(1)) {
             val item = phrase(r) ?: swipeCased(r, capital, beforeText)
             if (out.none { it == item }) out.add(item)
-            if (out.size == 3) break
+            if (out.size == offered) break
         }
         return out
     }

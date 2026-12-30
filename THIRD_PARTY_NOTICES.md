@@ -47,6 +47,13 @@ licences; `credits.txt` is the bundled credit summary.
 - Cohere Transcribe 2 Nano and Parakeet TDT-CTC 110M are not in the APK; the app
   downloads them only on request under their own notices (`cohere-model.txt`,
   `parakeet-model.txt`).
+- Telegram TinyASR runtime (built from dkaraush/tinyasr at pinned commit
+  `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`) and its INT4 packs, Silero VAD and
+  tinylid are not in the APK; the app downloads the packs only on request from
+  `TelegramMessenger/TinyASR` at pinned revision
+  `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`, verifying size and SHA-256.
+  Apache-2.0 (`tinyasr-model.txt`, `apache-2.0.txt`); trained primarily on
+  YODAS v3 (CC BY 3.0), VAD is Silero (MIT).
 
 ### Bundled keyboard data and diagnostics
 

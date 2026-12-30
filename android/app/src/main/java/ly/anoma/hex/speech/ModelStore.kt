@@ -39,7 +39,7 @@ internal interface OfflineScreen
 
 /** Only user-initiated downloads from Hex screens, pinned by revision, size and SHA-256.
  * The keyboard never starts downloads. A partial transfer can resume in the foreground. */
-internal class ModelStore private constructor(private val name: String, internal val size: Long, internal val hash: String,
+internal class ModelStore internal constructor(private val name: String, internal val size: Long, internal val hash: String,
                                               internal val url: String, private val extension: String,
                                               internal val wifiFirst: Boolean = false) {
     companion object {

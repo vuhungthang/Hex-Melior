@@ -159,3 +159,50 @@ target_link_libraries(hexenglish_v82 PRIVATE -Wl,--start-group ${BINARY_DIR}/src
 target_link_options(hexenglish_v82 PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
 add_custom_command(TARGET hexenglish_v82 POST_BUILD VERBATIM
     COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:hexenglish_v82> -P ${CMAKE_CURRENT_LIST_DIR}/check-imports.cmake)
+
+# Telegram TinyASR (dkaraush/tinyasr, Apache-2.0) in a library of its own, libhextinyasr.so,
+# loaded on demand only where SpeechModel routes a dictation to it. It is Rust with a C API and
+# no dependencies, so cargo builds it offline once the sources are fetched (fetch-tinyasr.cmake,
+# sparse clone at the pinned commit because the repo tarball carries 1.3 GB of model files).
+# Building it keeps this library's own rules: the import check below, and path prefixes remapped
+# so no local path reaches the shipped .so. Only arm64-v8a is built (the app's one ABI): a cargo
+# toolchain (with the aarch64-linux-android target) is required, loudly, where cargo is absent.
+if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+    message(FATAL_ERROR "libhextinyasr is built for arm64-v8a only (ANDROID_ABI=${ANDROID_ABI})")
+endif()
+find_program(CARGO_EXECUTABLE cargo REQUIRED)
+# rustc links through the NDK's prefixed clang for this ABI and the app's API level: the plain
+# compiler name CMake records would link for the host instead. The highest prefixed clang beside
+# it is at least the app's level (the toolchain only ships those up to the platform it picked).
+get_filename_component(TINYASR_NDK_BIN ${CMAKE_C_COMPILER} DIRECTORY)
+file(GLOB TINYASR_CLANGS ${TINYASR_NDK_BIN}/aarch64-linux-android*-clang)
+if(TINYASR_CLANGS)
+    list(GET TINYASR_CLANGS -1 TINYASR_LINKER)
+else()
+    set(TINYASR_LINKER ${CMAKE_C_COMPILER})
+endif()
+set(TINYASR_SOURCE_DIR ${CMAKE_CURRENT_BINARY_DIR}/tinyasr-src)
+set(TINYASR_BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/tinyasr-build)
+ExternalProject_Add(tinyasr_rs
+    SOURCE_DIR ${TINYASR_SOURCE_DIR}
+    BINARY_DIR ${TINYASR_BINARY_DIR}
+    DOWNLOAD_COMMAND ${CMAKE_COMMAND} -DSRC=${TINYASR_SOURCE_DIR} -P ${CMAKE_CURRENT_LIST_DIR}/fetch-tinyasr.cmake
+    CONFIGURE_COMMAND ""
+    BUILD_COMMAND ${CMAKE_COMMAND} -E env
+        CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${TINYASR_LINKER}
+        CARGO_NET_OFFLINE=true
+        "RUSTFLAGS=--remap-path-prefix=${TINYASR_SOURCE_DIR}=. --remap-path-prefix=${TINYASR_BINARY_DIR}=."
+        ${CARGO_EXECUTABLE} build --release --target aarch64-linux-android --features c-api
+        --manifest-path ${TINYASR_SOURCE_DIR}/Cargo.toml --target-dir ${TINYASR_BINARY_DIR}/target
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS ${TINYASR_BINARY_DIR}/target/aarch64-linux-android/release/libtinyasr.a)
+add_library(hextinyasr SHARED hextinyasr.cpp)
+add_dependencies(hextinyasr tinyasr_rs)
+target_compile_features(hextinyasr PRIVATE cxx_std_17)
+target_include_directories(hextinyasr PRIVATE ${TINYASR_SOURCE_DIR}/include)
+target_link_libraries(hextinyasr PRIVATE ${TINYASR_BINARY_DIR}/target/aarch64-linux-android/release/libtinyasr.a android log)
+# --wrap=prctl sends rustc std's thread-naming call to hextinyasr.cpp's shim (success for
+# PR_SET_NAME, refused otherwise), so this library imports no prctl; see the shim there.
+target_link_options(hextinyasr PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--wrap=prctl)
+add_custom_command(TARGET hextinyasr POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:hextinyasr> -P ${CMAKE_CURRENT_LIST_DIR}/check-imports.cmake)

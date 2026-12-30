@@ -147,8 +147,8 @@ class LanguagePacksUiTest {
         assertEquals("Polish pl-1 requires app versionCode 8", 8, pl.minAppVersionCode)
         assertTrue("release versionCode ${BuildConfig.VERSION_CODE} must fit Polish pl-1",
             BuildConfig.VERSION_CODE >= pl.minAppVersionCode)
-        assertEquals("release versionCode must be 12", 12, BuildConfig.VERSION_CODE)
-        assertEquals("0.4.0", BuildConfig.VERSION_NAME)
+        assertEquals("release versionCode must be 13", 13, BuildConfig.VERSION_CODE)
+        assertEquals("0.5.0", BuildConfig.VERSION_NAME)
     }
 
     @Test fun languagesRowOpensAddLanguageAndBackReturnsToLanguages() {

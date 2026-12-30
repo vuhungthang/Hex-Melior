@@ -1,7 +1,8 @@
 package ly.anoma.hex.speech
 
-/** Standard uses Whisper Small or the bundled Tiny. The other engines share transcribe.cpp. */
-internal enum class Engine { Standard, English, Nano }
+/** Standard uses Whisper Small or the bundled Tiny. English and Nano share transcribe.cpp;
+ * TinyAsr is Telegram TinyASR. An explicit Nano choice outranks the TinyASR default. */
+internal enum class Engine { Standard, English, Nano, TinyAsr }
 
 /** Faster English dictation takes English, and only English, decided from the options captured when the dictation
  * started, so changing the language before it finishes doesn't move it. Paste in English (translating Spanish) stays
@@ -10,6 +11,7 @@ internal enum class Engine { Standard, English, Nano }
 internal fun engineFor(options: SpeechOptions): Engine =
     when {
         options.useNano() -> Engine.Nano
+        options.useTinyAsr() -> Engine.TinyAsr
         options.fastEnglish && SpeechId.English.supports(options.languages, options.translate) &&
             options.spoken == DictationLanguage.English && options.candidates.size <= 1 -> Engine.English
         else -> Engine.Standard
@@ -26,12 +28,19 @@ internal fun speechModelPlan(selected: SpeechId, chosen: List<DictationLanguage>
     val offered = when {
         selected == SpeechId.Tiny ->
             if (SpeechId.Nano.supports(chosen, translate)) SpeechId.Nano else SpeechId.Small
-        selected.supports(chosen, translate) -> selected
+        selected == SpeechId.TinyAsr && !TinyAsrPack.coversAll(chosen) && SpeechId.Nano.supports(chosen, translate) -> SpeechId.Nano
+        selected.supports(chosen, translate) && (selected != SpeechId.TinyAsr || TinyAsrPack.coversAll(chosen)) -> selected
         else -> SpeechId.Small
     }
     val inUse = effectiveSpeechModel(selected, chosen, translate, ready)
     return SpeechModelPlan(offered, inUse, fallback = inUse != selected)
 }
+
+/** The store setup downloads and watches for [model]: its own, or for TinyASR the pack of the
+ * spoken language, since TinyASR has no single file. Whisper Small when the spoken language has
+ * no pack, which speechModelPlan's offered choice already excludes for a TinyASR offering. */
+internal fun speechModelStore(model: SpeechId, spoken: DictationLanguage): ModelStore =
+    model.store ?: TinyAsrPack.packFor(spoken)?.store ?: ModelStore.small
 
 /** How sure the standard model must be, among [languages], before it leaves candidate 0 (the space bar's) for
  * another: 99% under 4 s of audio, 95% from 4 s. The one measured exception is asymmetric: exactly English then
@@ -64,9 +73,9 @@ internal sealed interface EnglishResult {
     data object Failed : EnglishResult
 }
 
-/** The model that wrote a dictation, for Labs › Diagnostics' last dictation: today's, the faster one, or today's after the
- * faster one couldn't run ([Unready] says why) or failed. */
-internal enum class RanOn { Standard, Nano, NanoFallback, NanoLowMemory, Faster, NoFile, LowMemory, LoadFailed, FasterFailed, Online, OnlineFallback }
+/** The model that wrote a dictation, for Labs › Diagnostics' last dictation: today's, the faster one, TinyASR, or
+ * today's after one of them couldn't run ([Unready] says why) or failed. */
+internal enum class RanOn { Standard, Nano, NanoFallback, NanoLowMemory, Faster, NoFile, LowMemory, LoadFailed, FasterFailed, TinyAsr, TinyAsrFallback, TinyAsrLowMemory, Online, OnlineFallback }
 
 /** What Labs › Automatic listens for the language chose for a dictation among [candidates] (the keyboard's language first):
  * the one it was written in ([chosen], an index), each candidate's probability among them and the choice's microseconds.
@@ -80,27 +89,37 @@ internal class LanguageChoice(val candidates: List<DictationLanguage>, val chose
  * what it chose. */
 internal data class Decoded(val text: String?, val ran: RanOn = RanOn.Standard, val choice: LanguageChoice? = null) {
     /** A shortage of memory sent it to today's model. */
-    val lowMemory get() = ran == RanOn.LowMemory || ran == RanOn.NanoLowMemory
+    val lowMemory get() = ran == RanOn.LowMemory || ran == RanOn.NanoLowMemory || ran == RanOn.TinyAsrLowMemory
 }
 
-/** Runs the faster model on [pcm] when [engine] says so. When it can't, or it fails, the same audio goes to today's
- * model, so nothing said is lost; only a dictation the person discarded ([abandoned]) is not tried again. */
+/** Runs the non-standard engine on [pcm] when [engine] says so ([fast] is that engine's decode:
+ * transcribe.cpp for English/Nano, TinyASR for TinyAsr). When it can't, or it fails, the same audio
+ * goes to today's model, so nothing said is lost; only a dictation the person discarded
+ * ([abandoned]) is not tried again. */
 internal fun transcribe(engine: Engine, pcm: ShortArray, count: Int, abandoned: () -> Boolean,
-                        english: (ShortArray, Int) -> EnglishResult, standard: (ShortArray, Int) -> String?): Decoded {
+                        fast: (ShortArray, Int) -> EnglishResult, standard: (ShortArray, Int) -> String?): Decoded {
     if (engine == Engine.Standard) return Decoded(standard(pcm, count))
     val nano = engine == Engine.Nano
+    val tinyAsr = engine == Engine.TinyAsr
+    val own = when {
+        nano -> RanOn.Nano
+        tinyAsr -> RanOn.TinyAsr
+        else -> RanOn.Faster
+    }
     fun fallback(why: RanOn): Decoded {
-        if (abandoned()) return Decoded(null, if (nano) RanOn.Nano else RanOn.Faster)
+        if (abandoned()) return Decoded(null, own)
         val text = standard(pcm, count)
         return Decoded(text, when {
+            tinyAsr && why == RanOn.LowMemory -> RanOn.TinyAsrLowMemory
+            tinyAsr -> RanOn.TinyAsrFallback
             !nano -> why
             why == RanOn.LowMemory -> RanOn.NanoLowMemory
             else -> RanOn.NanoFallback
         })
     }
-    return when (val result = english(pcm, count)) {
-        is EnglishResult.Text -> Decoded(result.text, if (nano) RanOn.Nano else RanOn.Faster, result.choice)
-        EnglishResult.Silence -> Decoded("", RanOn.Nano)
+    return when (val result = fast(pcm, count)) {
+        is EnglishResult.Text -> Decoded(result.text, own, result.choice)
+        EnglishResult.Silence -> Decoded("", own)
         is EnglishResult.Unavailable -> fallback(when (result.why) {
             Unready.NoFile -> RanOn.NoFile
             Unready.LowMemory -> RanOn.LowMemory

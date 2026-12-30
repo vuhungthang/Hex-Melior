@@ -70,11 +70,15 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     private val inlineChips = LinearLayout(context)
     // Pinned suggestions may not scroll (Android's inline contract), so they sit at the area's edge.
     private val inlinePinned = LinearLayout(context)
-    private val slotViews = List(3) { FrameLayout(context) }
-    private val words = List(3) { Word(context, fontScale) }
+    // Four slots are built; a swipe's readings with Words in the strip on 4 shows the fourth, every
+    // other strip lays out three and hides it (its divider with it).
+    private val slotViews = List(Suggestion.MAX_SLOTS) { FrameLayout(context) }
+    private val words = List(Suggestion.MAX_SLOTS) { Word(context, fontScale) }
     private val measurePaint = TextPaint()
-    private val dividers = List(2) { View(context) }
-    private var offered = arrayOfNulls<String>(3)
+    private val dividers = List(Suggestion.MAX_SLOTS - 1) { View(context) }
+    private var offered = arrayOfNulls<String>(Suggestion.MAX_SLOTS)
+    /** How many slots the strip laid out last: the placed list's size ([Suggestion.place]). */
+    private var slotCount = Suggestion.SLOTS
     // The tools in the hint's place while the strip has nothing else to show (Labs › Keyboard ›
     // Keyboard tools): emoji, paste, Hex's Keyboard settings and undo of the last autocorrection.
     private val toolsRow = LinearLayout(context)
@@ -181,7 +185,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         noticeRow.addView(noticeClose, LinearLayout.LayoutParams(dp(40), -1))
         noticeRow.visibility = GONE
         idleRow.addView(noticeRow, LinearLayout.LayoutParams(0, -1, 1f))
-        for (i in 0..2) {
+        for (i in 0 until Suggestion.MAX_SLOTS) {
             if (i > 0) slotRow.addView(dividers[i - 1].apply { setBackgroundColor(color(R.color.rule)) },
                 LinearLayout.LayoutParams(maxOf(1, dp(1) / 2 + 1), dp(20)).apply { gravity = Gravity.CENTER_VERTICAL })
             words[i].apply {
@@ -382,13 +386,16 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         // Typing or swiping started: the suggestions (a swipe's word so far) matter more than the notice, which comes
         // back in the next field.
         if (slots.any { it?.kind == Suggestion.Kind.Typed } || ime.engine.swiping) notice = null
-        val shown = List(Suggestion.SLOTS) { slots.getOrNull(it) }
-        val next = Array(Suggestion.SLOTS) { shown[it]?.text }
+        // The placed list's size is how many slots this strip lays out (four only for a swipe's
+        // readings with Words in the strip on 4); slots past it, and their dividers, hide.
+        slotCount = slots.size.coerceIn(1, Suggestion.MAX_SLOTS)
+        val shown = slots
+        val next = Array(Suggestion.MAX_SLOTS) { shown.getOrNull(it)?.text }
         // New suggestions (a letter typed, a word picked, another field) bring them back from the tools key's swap.
         if (!next.contentEquals(offered)) toolsPinned = false
         offered = next
         var chip = -1
-        for (i in 0..2) {
+        for (i in 0 until slotCount) {
             val slot = shown[i]
             val s = slot?.text.orEmpty()
             val typed = slot?.kind == Suggestion.Kind.Typed
@@ -406,10 +413,17 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
             }
             slotViews[i].isEnabled = s.isNotEmpty()
         }
-        // A divider only between two filled slots, and never beside the chip.
-        val filled = (0..2).map { words[it].text.isNotEmpty() }
-        dividers[0].visibility = if (chip == 0 || chip == 1 || !filled[0] || !filled[1]) INVISIBLE else VISIBLE
-        dividers[1].visibility = if (chip == 1 || chip == 2 || !filled[1] || !filled[2]) INVISIBLE else VISIBLE
+        for (i in slotCount until Suggestion.MAX_SLOTS) {
+            words[i].text = ""; slotViews[i].isEnabled = false; slotViews[i].contentDescription = null
+        }
+        for (i in 0 until Suggestion.MAX_SLOTS) slotViews[i].visibility = if (i < slotCount) VISIBLE else GONE
+        // A divider only between two filled slots, and never beside the chip; past the last slot it hides.
+        val filled = (0 until slotCount).map { words[it].text.isNotEmpty() }
+        for (d in dividers.indices) dividers[d].visibility = when {
+            d >= slotCount - 1 -> GONE
+            chip == d || chip == d + 1 || !filled[d] || !filled[d + 1] -> INVISIBLE
+            else -> VISIBLE
+        }
         weigh()
         update()
     }
@@ -417,7 +431,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
      * one needs; a word still wider than its share shrinks ([Word]) before it is ellipsized. A slot
      * never falls below a tappable width. */
     private fun weigh() {
-        for (i in 0..2) {
+        for (i in 0 until slotCount) {
             val word = words[i]
             val params = slotViews[i].layoutParams as LinearLayout.LayoutParams
             val weight = if (word.text.isEmpty()) 0f else maxOf(

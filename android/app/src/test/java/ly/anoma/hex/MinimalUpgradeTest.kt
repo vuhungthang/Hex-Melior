@@ -143,23 +143,26 @@ class MinimalUpgradeTest {
         assertTrue(s.getBoolean("pickModel", false))
     }
 
-    @Test fun hiddenTypingBehaviourResetsComfortChoicesStay() {
+    @Test fun typingChoicesStayNowThatTheKeyboardHubShowsThem() {
         val t = typing()
         // chosenTyping is written by reset on the same file.
         MinimalUpgrade.reset(speech(), t, listOf("vi", "en"), "en")
         val prefs = TypingPreferences(t)
+        // The one choice no page offers any more: Hold space › Dictate becomes Change language.
         assertEquals(HoldSpace.Languages, prefs.holdSpace)
-        assertFalse(t.getBoolean(TypingPreferences.SPACE_HOLD_CURSOR, true))
-        assertFalse(prefs.swiftKeyLayout)
-        assertFalse(prefs.numberRow)
-        assertFalse(prefs.voiceOnly)
-        assertFalse(prefs.keyColors)
-        assertEquals(ly.anoma.hex.keyboard.KeyColor.Automatic, prefs.keyColor)
-        assertEquals(HoldDelay.Default, prefs.holdDelay)
-        assertFalse(prefs.clipboardHistory)
-        assertFalse(prefs.adaptiveTouch)
-        assertFalse(prefs.fastTaps)
-        assertFalse(prefs.hardwareKeyboard)
+        // Every other typing choice the hub now shows keeps the person's value, the older
+        // cursor switch included.
+        assertTrue(t.getBoolean(TypingPreferences.SPACE_HOLD_CURSOR, false))
+        assertTrue(prefs.swiftKeyLayout)
+        assertTrue(prefs.numberRow)
+        assertTrue(prefs.voiceOnly)
+        assertTrue(prefs.keyColors)
+        assertEquals(ly.anoma.hex.keyboard.KeyColor.Black, prefs.keyColor)
+        assertEquals(HoldDelay.Long, prefs.holdDelay)
+        assertTrue(prefs.clipboardHistory)
+        assertTrue(prefs.adaptiveTouch)
+        assertTrue(prefs.fastTaps)
+        assertTrue(prefs.hardwareKeyboard)
         // Kept:
         assertFalse(prefs.autoCapitalize)
         assertFalse(prefs.autocorrect)

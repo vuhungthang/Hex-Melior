@@ -8,6 +8,11 @@ internal enum class SpeechId(val key: String, val title: String, val store: Mode
         setOf("ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh")),
     Small("whisper-small", "Whisper Small", ModelStore.small, DictationLanguage.entries.map { it.code }.toSet(), 1),
     English("parakeet", "Parakeet 110M", ModelStore.english, setOf("en")),
+    /** Telegram TinyASR, the default engine where no model was picked by hand: per-language
+     * packs (TinyAsrPack), downloaded on request. Its codes are every dictation language's;
+     * support is per-pack (TinyAsrPack.coversAll), and until a pack is verified Whisper stands
+     * in locally. Like Whisper it cannot translate (whisperId -1). */
+    TinyAsr("tinyasr", "TinyASR", null, DictationLanguage.entries.map { it.code }.toSet()),
     Tiny("tiny", "Whisper Tiny", null, Small.codes, 0);
 
     fun supports(languages: List<DictationLanguage>, translate: Boolean) =
@@ -37,13 +42,24 @@ internal enum class SpeechId(val key: String, val title: String, val store: Mode
     companion object {
         val downloads = entries.filter { it.store != null }
 
-        /** The choice to save when [asked]'s download starts, or null to keep a working choice as it is. */
-        fun afterDownloadAsked(current: SpeechId, asked: SpeechId): SpeechId? = asked.takeIf { current == Tiny }
+        /** The choice to save when [asked]'s download starts, or null to keep a working choice as it is.
+         * TinyASR is the no-choice default, so (like the bundled Tiny before it) asking for a
+         * download while it is only the fallback selects the asked model once that lands. */
+        fun afterDownloadAsked(current: SpeechId, asked: SpeechId): SpeechId? =
+            asked.takeIf { current == Tiny || current == TinyAsr }
 
-        /** Preserve pre-picker installs. Download completion alone never overrides a saved preference. */
+        /** Preserve pre-picker installs and hand-made choices. Download completion alone never
+         * overrides a saved preference. With nothing saved (a fresh install, or an upgrade that
+         * never reached the picker) TinyASR is the default engine for supported languages;
+         * Whisper still writes until its pack is downloaded and verified (effectiveSpeechModel).
+         * An unknown saved key keeps the old Whisper fallback rather than guessing. */
         fun resolve(saved: String?, legacyEnglish: Boolean, installed: (SpeechId) -> Boolean): SpeechId {
-            val requested = entries.firstOrNull { it.key == saved } ?: if (saved == null && legacyEnglish) English else null
-            if (requested != null && (requested == Tiny || installed(requested))) return requested
+            if (saved == null) {
+                if (legacyEnglish) return English
+                return TinyAsr
+            }
+            val requested = entries.firstOrNull { it.key == saved } ?: return if (installed(Small)) Small else Tiny
+            if (requested == Tiny || requested == TinyAsr || installed(requested)) return requested
             return if (installed(Small)) Small else Tiny
         }
     }
@@ -52,6 +68,13 @@ internal enum class SpeechId(val key: String, val title: String, val store: Mode
 /** The model is captured with the recording. If any candidate is unsupported, Whisper must
  * decide the language. Dropping a candidate could silently force speech into another language. */
 internal fun SpeechOptions.useNano() = model == SpeechId.Nano && model.supports(languages, translate)
+
+/** Whether TinyASR writes this dictation: it is the selected (or default) model, translation is
+ * off (TinyASR transcribes only), and every language it may hear has a pack. Which pack is
+ * downloaded and verified is a runtime check in SpeechModel, whose failure falls back to
+ * Whisper on the same audio, so this stays a pure routing question. */
+internal fun SpeechOptions.useTinyAsr() =
+    model == SpeechId.TinyAsr && !translate && languages.isNotEmpty() && TinyAsrPack.coversAll(languages)
 
 /** When Automatic has no second language configured, let Nano detect any language Hex
  * can format. Keep the user's explicit choice and multi-language lists unchanged: one
@@ -76,9 +99,12 @@ internal fun nanoMemoryAvailable(low: Boolean, available: Long, threshold: Long)
  * failed. Pure (the download state arrives as a value), for the tests. */
 internal enum class ModelRowKind { InUse, Selected, Recommended, ReadyToUse, Checking, NotDownloaded, Downloading, Waiting, Failed }
 
-/** Whether [model] is ready to write now: the built-in Tiny always, a download only once verified. Pure. */
+/** Whether [model] is ready to write now: the built-in Tiny always, a download only once verified.
+ * TinyASR's [verified] already means its packs for the chosen languages are unpacked and
+ * hash-verified (TinyAsrModels.readyFor), so its store state carries nothing. Pure. */
 internal fun modelReady(model: SpeechId, state: ModelStore.State, verified: Boolean): Boolean = when (model) {
     SpeechId.Tiny -> true
+    SpeechId.TinyAsr -> verified
     SpeechId.Nano, SpeechId.Small, SpeechId.English -> state == ModelStore.State.Ready && verified
 }
 
@@ -95,6 +121,7 @@ internal fun effectiveSpeechModel(selected: SpeechId, chosen: List<DictationLang
         SpeechId.Nano -> if (selected.supports(chosen, translate)) SpeechId.Nano else whisper
         SpeechId.English -> if (chosen.distinct().size == 1 && selected.supports(chosen, translate)) SpeechId.English else whisper
         SpeechId.Small -> if (selected.supports(chosen, translate)) SpeechId.Small else whisper
+        SpeechId.TinyAsr -> if (TinyAsrPack.coversAll(chosen) && selected.supports(chosen, translate)) SpeechId.TinyAsr else whisper
         SpeechId.Tiny -> SpeechId.Tiny
     }
 }

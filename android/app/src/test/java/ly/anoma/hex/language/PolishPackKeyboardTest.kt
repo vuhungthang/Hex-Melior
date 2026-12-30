@@ -42,7 +42,7 @@ class PolishPackKeyboardTest {
         val fixture = PackTestFixtures.fixture(dir.resolve("fixture"))
         val store = LanguagePackStore(root = dir.resolve("store"), appVersionCode = 8,
             catalogue = listOf(fixture.entry), debug = true)
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(store, "pl", fixture.zip))
+        assertEquals(PackResult.Done, store.debugInstallFile("pl", fixture.zip))
         val end = System.currentTimeMillis() + 15_000
         while (store.state("pl") !is PackState.Installed && System.currentTimeMillis() < end) Thread.sleep(15)
         assertEquals(PackState.Installed, store.state("pl"))

@@ -43,6 +43,8 @@ import ly.anoma.hex.cleanup.ProviderRun
 import ly.anoma.hex.cleanup.ProviderStateCache
 import ly.anoma.hex.language.LanguagePacks
 import ly.anoma.hex.onlinedictation.OnlineDictationSettings
+import ly.anoma.hex.keyboard.HoldDelay
+import ly.anoma.hex.keyboard.HoldSpace
 import ly.anoma.hex.speech.*
 import ly.anoma.hex.typing.TypingPreferences
 import ly.anoma.hex.words.WordReplacementsPage
@@ -62,7 +64,21 @@ internal enum class Page(val title: Int) {
     Languages(R.string.languages_title), AddLanguage(R.string.languages_add),
     PackCredits(R.string.language_packs_credits),
     SavedWords(R.string.saved_words), Replacements(R.string.words_replacements),
-    WordsFile(R.string.words_file);
+    WordsFile(R.string.words_file),
+    // Keyboard settings: the hub and its pages (v3).
+    Keyboard(R.string.settings_keyboard),
+    Typing(R.string.settings_typing), Correction(R.string.settings_correction),
+    PunctuationSpacing(R.string.settings_punctuation_spacing), DeleteWords(R.string.settings_delete_words),
+    Feedback(R.string.settings_feedback), SoundVibration(R.string.settings_sound_vibration),
+    SwipeTyping(R.string.settings_swipe), Prediction(R.string.settings_prediction_dictionaries),
+    Voice(R.string.settings_voice), Appearance(R.string.settings_appearance),
+    KeyboardHeight(R.string.settings_keyboard_height_title), FontSize(R.string.settings_font_size),
+    ToolbarActions(R.string.settings_toolbar_actions), Emoji(R.string.settings_emoji),
+    Clipboard(R.string.settings_clipboard), Advanced(R.string.settings_advanced),
+    TouchAccuracy(R.string.settings_touch_accuracy), KeysHold(R.string.settings_keys_hold),
+    Layouts(R.string.settings_layouts), LayoutVariants(R.string.settings_layout_variants),
+    HardwareKeyboard(R.string.hardware_keyboard), KeyColors(R.string.key_color),
+    HardwareShortcuts(R.string.hardware_shortcut), Layout(R.string.settings_keyboard_layout);
     val parent get() = when (this) {
         Licence -> Licences
         ProviderInstructions -> AiCleanup
@@ -71,6 +87,13 @@ internal enum class Page(val title: Int) {
         Replacements, WordsFile -> SavedWords
         AddLanguage -> Languages
         PackCredits -> AddLanguage
+        Correction, PunctuationSpacing, DeleteWords -> Typing
+        Typing, Feedback, SwipeTyping, Prediction, Voice, Appearance, ToolbarActions, Emoji, Clipboard, Advanced -> Keyboard
+        SoundVibration -> Feedback
+        KeyboardHeight, FontSize, KeyColors -> Appearance
+        TouchAccuracy, KeysHold, Layouts, HardwareKeyboard -> Advanced
+        LayoutVariants, Layout -> Layouts
+        HardwareShortcuts -> Voice
         else -> SettingsHome
     }
 }
@@ -82,6 +105,29 @@ internal fun backPage(page: Page, policyOrigin: Page): Page =
 
 internal fun settingsBackPageName(pageName: String, policyOrigin: String): String =
     backPage(Page.valueOf(pageName), Page.valueOf(policyOrigin)).name
+
+/** A hold delay step's name (Keys & hold). */
+internal val HoldDelay.label get() = when (this) {
+    HoldDelay.VeryShort -> R.string.hold_delay_very_short
+    HoldDelay.Short -> R.string.hold_delay_short
+    HoldDelay.Default -> R.string.hold_delay_default
+    HoldDelay.Long -> R.string.hold_delay_long
+    HoldDelay.Custom -> R.string.hold_delay_custom
+}
+
+/** A hold space choice's name. */
+internal val HoldSpace.label get() = when (this) {
+    HoldSpace.Languages -> R.string.hold_space_languages
+    HoldSpace.Cursor -> R.string.hold_space_cursor_choice
+    HoldSpace.Dictation -> R.string.hold_space_dictation
+}
+
+/** A hold space choice's line under its name. */
+internal val HoldSpace.detail get() = when (this) {
+    HoldSpace.Languages -> R.string.hold_space_languages_detail
+    HoldSpace.Cursor -> R.string.hold_space_cursor_detail_choice
+    HoldSpace.Dictation -> R.string.hold_space_dictation_detail
+}
 
 /** Licence files the credits name, in the order they appear in assets/licenses. */
 private fun licenceFiles(context: Context) =
@@ -127,6 +173,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
         MinimalUpgrade.hasSavedWords(context.getSharedPreferences("speech", Context.MODE_PRIVATE),
             fixStore.hasRecords(), ly.anoma.hex.typing.ImportedWords.count(context) > 0)
     }
+    val selectedLayout = remember(revision) { typing.pinnedLayout }
+    // Layouts kept in the picker below while their variant switches (on Layout variants) are off.
+    val arabicLayout = remember(revision) { typing.arabicLayout }
+    val koreanLayout = remember(revision) { typing.koreanLayout }
     val words = remember(context) { WordsStore(context) }
     val imports = remember(revision) { words.imports }
     var vocabularyDraft by remember(imports) { mutableStateOf(speech.vocabularyTerms.joinToString("\n")) }
@@ -193,8 +243,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 setup.enabled -> R.string.setup_keyboard_enabled
                                 else -> R.string.setup_keyboard_off
                             }), null, action = openSetup)
-                        KeyboardHeightRow(typing, revision)
-                        KeyboardFontRow(typing, revision, divider = hasSaved)
+                        FlatEntry(stringResource(R.string.settings_keyboard), null, null,
+                            divider = hasSaved) { open(Page.Keyboard) }
                         if (hasSaved) FlatEntry(stringResource(R.string.saved_words),
                             stringResource(R.string.saved_words_detail), null, divider = false) { open(Page.SavedWords) }
                         PracticeSectionLabel("02  /  " + stringResource(R.string.settings_providers))
@@ -378,6 +428,49 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                     }
                     Page.Replacements -> WordReplacementsPage(speech, words, revision)
                     Page.WordsFile -> WordsFilePage(speech, words, revision)
+                    Page.Keyboard -> KeyboardHubPage { open(it) }
+                    Page.Typing -> TypingPage(typing, revision) { open(it) }
+                    Page.Correction -> CorrectionPage(typing, revision)
+                    Page.PunctuationSpacing -> PunctuationSpacingPage(typing, revision)
+                    Page.DeleteWords -> DeleteWordsPage(typing, revision)
+                    Page.Feedback -> FeedbackPage(typing, revision) { open(it) }
+                    Page.SoundVibration -> SoundVibrationPage(typing, revision)
+                    Page.SwipeTyping -> SwipeTypingPage(typing, revision)
+                    Page.Prediction -> PredictionPage(typing, revision)
+                    Page.Voice -> VoicePage(typing, revision) { open(it) }
+                    Page.Appearance -> AppearancePage(typing, revision) { open(it) }
+                    Page.KeyboardHeight -> KeyboardHeightPage(typing, revision)
+                    Page.FontSize -> FontSizePage(typing, revision)
+                    Page.ToolbarActions -> ToolbarActionsPage(typing, revision)
+                    Page.Emoji -> EmojiPage(typing, revision)
+                    Page.Clipboard -> ClipboardPage(typing, revision)
+                    Page.Advanced -> AdvancedPage(typing, revision) { open(it) }
+                    Page.TouchAccuracy -> TouchAccuracyPage(typing, revision)
+                    Page.KeysHold -> KeysHoldPage(typing, revision)
+                    Page.Layouts -> LayoutsPage(typing, revision) { open(it) }
+                    Page.LayoutVariants -> LayoutVariantsPage(typing, revision)
+                    Page.HardwareKeyboard -> HardwareKeyboardPage(typing, revision)
+                    Page.KeyColors -> Card {
+                        val keyColor = remember(revision) { typing.keyColor }
+                        ly.anoma.hex.keyboard.KeyColor.entries.forEachIndexed { i, it ->
+                            if (i != 0) Rule()
+                            Entry(stringResource(it.label), value = if (it == keyColor) "✓" else "",
+                                action = { typing.keyColor = it; open(Page.Appearance) })
+                        }
+                    }
+                    Page.HardwareShortcuts -> HardwareShortcutPage(typing, revision) { open(Page.Voice) }
+                    Page.Layout -> Card {
+                        // The pinned layout, or Automatic (the chosen typing language's layout).
+                        val choices: List<Pair<Spoken?, Boolean>> =
+                            (listOf(null) + Spoken.available(arabicLayout, koreanLayout))
+                                .map { it to (it == selectedLayout) }
+                        choices.forEachIndexed { i, (choice, chosen) ->
+                            if (i != 0) Rule()
+                            Entry(choice?.label ?: stringResource(R.string.settings_automatic),
+                                if (choice == null) stringResource(R.string.settings_layout_automatic_detail) else null,
+                                if (chosen) "✓" else "", action = { typing.layout = choice; open(Page.Layouts) })
+                        }
+                    }
                     Page.Privacy -> {
                         val onlineState = remember(revision, providerCacheVersion) { OnlineDictationSettings(context).cachedState() }
                         val cleanupState = remember(revision, providerCacheVersion) { AiCleanupSettings(context).cachedState() }
@@ -598,14 +691,16 @@ internal fun reflow(lines: List<String>) = buildString {
 @Composable internal fun Rule() {
     Spacer(Modifier.fillMaxWidth().height(1.dp).background(colorResource(R.color.rule)))
 }
-@Composable private fun RowScope.RowTitle(title: String, note: String?, noteLines: Int = 2, titleLines: Int = 1) {
+/** A row's title and helper note. Helper copy wraps without limit by default: capping it at
+ * two lines ellipsized longer (translated) notes mid-sentence (HEX040-VIS-003). */
+@Composable private fun RowScope.RowTitle(title: String, note: String?, noteLines: Int = Int.MAX_VALUE, titleLines: Int = 1) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(UiSpacing.titleToDescription)) {
         Label(title, weight = FontWeight.Medium, lines = titleLines)
         if (note != null) Label(note, size = 13, muted = true, lines = noteLines)
     }
 }
 @Composable internal fun Entry(title: String, note: String? = null, value: String = "›", action: (() -> Unit)? = null,
-                               titleLines: Int = 1, noteLines: Int = 2) {
+                               titleLines: Int = 1, noteLines: Int = Int.MAX_VALUE) {
     val click = if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier
     Row(Modifier.fillMaxWidth().then(click).heightIn(min = 52.dp).padding(top = UiSpacing.rowTop, bottom = UiSpacing.rowVertical),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -664,7 +759,7 @@ internal fun languagePrefixSlotPx(measure: (String) -> Float): Float =
         }
     }
 }
-@Composable internal fun Toggle(title: String, note: String?, on: Boolean, enabled: Boolean = true, noteLines: Int = 2,
+@Composable internal fun Toggle(title: String, note: String?, on: Boolean, enabled: Boolean = true, noteLines: Int = Int.MAX_VALUE,
                                 change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change)
         .heightIn(min = 56.dp).padding(top = UiSpacing.rowTop, bottom = UiSpacing.rowVertical),

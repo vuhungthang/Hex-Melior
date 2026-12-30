@@ -8,6 +8,9 @@ internal interface KeyboardSurface {
     /** The strip, in the typing model's order: what was typed first when it shows, then the fix or the
      * likeliest word, then the rest. Next words after a space are [Suggestion.Kind.Next]. */
     fun suggestions(slots: List<Suggestion>) = shown(Suggestion.place(slots))
+    /** The strip in [count] slots (a swipe's readings with Words in the strip on 4): the placed list's
+     * size is the slot count the strip lays out. */
+    fun suggestions(slots: List<Suggestion>, count: Int) = shown(Suggestion.place(slots, count))
     /** The strip's slots as shown, left to right ([Suggestion.SLOTS], null for an empty one). */
     fun shown(slots: List<Suggestion?>)
     /** Offer Undo dictation, or stop offering it. */

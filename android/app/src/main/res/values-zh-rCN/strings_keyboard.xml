@@ -107,4 +107,6 @@
     <string name="keyboard_cleanup_not_cleaning">编辑被拒绝。已插入原文。</string>
     <string name="keyboard_cleanup_bad_url">已插入原文。请检查编辑地址。</string>
     <string name="keyboard_cleanup_skipped">已跳过编辑。已插入原文。</string>
+    <string name="settings_auto_capitalisation">自动大写</string>
+    <string name="settings_auto_capitalisation_detail">将句子开头字母大写</string>
 </resources>

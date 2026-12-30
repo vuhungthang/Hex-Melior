@@ -422,8 +422,10 @@ internal class SpeechPreferences(private val context: Context) {
     val selectedModel: SpeechId
         get() = SpeechId.resolve(prefs.getString("speechModel", null), fastEnglish) { it.store?.installed(context) != null }
 
-    /** Freeze legacy choices before a download can finish, including a previous English opt-in. Tiny is only
-     * ever a fallback, so it is not saved: a Small download still running then takes over when it ends. */
+    /** Freeze legacy choices before a download can finish, including a previous English opt-in. The bundled
+     * Tiny is only ever a fallback, so it is not saved: a Small download still running then takes over when
+     * it ends. The TinyASR default (nothing saved) is frozen as the choice it resolves to, so a later
+     * download finishing elsewhere cannot silently replace the default engine. */
     fun migrateModel() {
         if (!prefs.contains("speechModel")) selectedModel.takeUnless { it == SpeechId.Tiny }?.let(::selectModel)
     }

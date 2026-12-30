@@ -141,4 +141,7 @@
     <string name="keyboard_release_insert">Release to insert text</string>
     <string name="keyboard_tap_insert">Tap ✓ to insert text</string>
     <string name="keyboard_emoji_open">Open emoji</string>
+    <!-- Keyboard settings: restored dormant controls (v3 port). -->
+    <string name="settings_auto_capitalisation">Auto-capitalisation</string>
+    <string name="settings_auto_capitalisation_detail">Capitalises the start of sentences</string>
 </resources>

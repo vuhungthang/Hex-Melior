@@ -62,7 +62,7 @@ class PackReviewTest {
     }
 
     private fun installLocal(store: LanguagePackStore, fixture: PackTestFixtures.Fixture, id: String = "pl") {
-        assertEquals(PackResult.Done, DebugPackInstall.fromFile(store, id, fixture.zip))
+        assertEquals(PackResult.Done, store.debugInstallFile(id, fixture.zip))
         awaitState(store, id) { it is PackState.Installed }
     }
 
@@ -353,7 +353,7 @@ class PackReviewTest {
                 files = PackTestFixtures.defaultFiles(modelBytes = model))
             val storeRoot = dir.resolve("store-${label.hashCode()}")
             val store = store(storeRoot, listOf(fixture.entry), debug = true)
-            assertEquals(PackResult.Done, DebugPackInstall.fromFile(store, "pl", fixture.zip))
+            assertEquals(PackResult.Done, store.debugInstallFile("pl", fixture.zip))
             val state = awaitState(store) { it is PackState.Failed || it is PackState.Installed }
             if (state == PackState.Failed(PackError.Model) && store.installedForLanguage("pl") == null &&
                 !File(storeRoot, "active-pl.txt").exists())

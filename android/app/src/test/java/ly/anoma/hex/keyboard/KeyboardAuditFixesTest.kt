@@ -264,7 +264,10 @@ class KeyboardAuditFixesTest {
         assertEquals("Hello. ", ds.editor.text.toString())
 
         // Picked suggestion + comma when before() lags right after pickSuggestion's commit.
+        // Auto-space after punctuation (on by default in the new settings) would keep the space ("Hello, ");
+        // this checks the anchor itself, so it stays off here as it was by default before.
         val pick = Harness("")
+        pick.prefs.autoSpaceAfterPunctuation = false
         pick.tap("hel")
         pick.editor.lagBeforeReadOnCommit = true
         pick.engine.pickSuggestion("Hello")

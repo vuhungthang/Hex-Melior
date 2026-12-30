@@ -140,8 +140,8 @@ android {
         applicationId = "app.hexmelior"
         minSdk = 31
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.4.0"
+        versionCode = 13
+        versionName = "0.5.0"
         testInstrumentationRunner = "ly.anoma.hex.keyboard.PanelTestRunner"
         buildConfigField("String", "FEEDBACK_KEY", "\"$feedbackKey\"")
         // Labs › Diagnostics: Hex Preview and debug builds (below), never the Play release.
@@ -149,7 +149,7 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake {
             arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
-            targets += listOf("hexspeech", "hexspeech_v82", "hexenglish", "hexenglish_v82")
+            targets += listOf("hexspeech", "hexspeech_v82", "hexenglish", "hexenglish_v82", "hextinyasr")
         }
     }
     externalNativeBuild.cmake {
@@ -282,6 +282,10 @@ dependencies {
     // The keyboard's emoji panel (Apache 2.0): categories, recents and skin tones, all kept on the device.
     implementation("androidx.emoji2:emoji2-emojipicker:1.7.0")
     implementation("androidx.emoji2:emoji2:1.7.0")
+    // The release manifest removes the benchmark-only ProfileInstallReceiver (src/release). It already
+    // arrives transitively at runtime; naming it here puts the class on the compile classpath so
+    // lintRelease's MissingClass check passes.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.05.01"))
     androidTestImplementation("androidx.startup:startup-runtime:1.1.1")

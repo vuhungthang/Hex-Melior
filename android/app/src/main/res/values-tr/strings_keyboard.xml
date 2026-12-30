@@ -108,4 +108,6 @@
     <string name="keyboard_cleanup_not_cleaning">Düzenleme reddedildi. Özgün metin eklendi.</string>
     <string name="keyboard_cleanup_bad_url">Özgün metin eklendi. Düzenleme adresini kontrol edin.</string>
     <string name="keyboard_cleanup_skipped">Düzenleme atlandı. Özgün metin eklendi.</string>
+    <string name="settings_auto_capitalisation">Otomatik büyük harf</string>
+    <string name="settings_auto_capitalisation_detail">Cümlelerin başını büyük yapar</string>
 </resources>

@@ -37,8 +37,9 @@ internal fun selectedSpeechModel(speech: SpeechPreferences, revision: Int = 0): 
     val nanoInstalls = ModelStore.nano.installTicks.collectAsState().value
     val smallInstalls = ModelStore.small.installTicks.collectAsState().value
     val englishInstalls = ModelStore.english.installTicks.collectAsState().value
+    val tinyAsrInstalls = TinyAsrModels.installTicks.collectAsState().value
     return remember(revision, nanoState, smallState, englishState,
-        nanoInstalls, smallInstalls, englishInstalls) { speech.selectedModel }
+        nanoInstalls, smallInstalls, englishInstalls, tinyAsrInstalls) { speech.selectedModel }
 }
 
 /** What each model is good for, in a few words; the facts line below adds size and language count. */
@@ -46,6 +47,7 @@ internal fun modelSummaryRes(model: SpeechId): Int = when (model) {
     SpeechId.Nano -> R.string.models_summary_nano
     SpeechId.Small -> R.string.models_summary_small
     SpeechId.English -> R.string.models_summary_english
+    SpeechId.TinyAsr -> R.string.models_summary_tinyasr
     SpeechId.Tiny -> R.string.models_summary_tiny
 }
 
@@ -63,19 +65,29 @@ private fun rememberVerified(model: SpeechId, state: ModelStore.State): Boolean 
     return verified
 }
 
-/** Verified readiness of every speech model, observed for Settings and the shared model plan. */
+/** Verified readiness of every speech model, observed for Settings and the shared model plan.
+ * TinyASR's verified means the packs its chosen languages need (and the shared VAD) are
+ * downloaded, gunzipped and hash-verified; until then the plan falls back to Whisper. */
 @Composable internal fun speechModelReadiness(): (SpeechId) -> Boolean {
+    val context = LocalContext.current
     val nanoState = ModelStore.nano.state.collectAsState().value
     val smallState = ModelStore.small.state.collectAsState().value
     val englishState = ModelStore.english.state.collectAsState().value
     val nanoVerified = rememberVerified(SpeechId.Nano, nanoState)
     val smallVerified = rememberVerified(SpeechId.Small, smallState)
     val englishVerified = rememberVerified(SpeechId.English, englishState)
-    return remember(nanoState, smallState, englishState, nanoVerified, smallVerified, englishVerified) {
+    val chosen = SpeechPreferences(context).chosenLanguages
+    val tinyAsrTicks = TinyAsrModels.installTicks.collectAsState().value
+    var tinyAsrVerified by remember(chosen, tinyAsrTicks) { mutableStateOf(false) }
+    LaunchedEffect(chosen, tinyAsrTicks) {
+        tinyAsrVerified = withContext(Dispatchers.IO) { TinyAsrModels.readyFor(context, chosen) }
+    }
+    return remember(nanoState, smallState, englishState, nanoVerified, smallVerified, englishVerified, tinyAsrVerified) {
         { model -> when (model) {
             SpeechId.Nano -> modelReady(model, nanoState, nanoVerified)
             SpeechId.Small -> modelReady(model, smallState, smallVerified)
             SpeechId.English -> modelReady(model, englishState, englishVerified)
+            SpeechId.TinyAsr -> modelReady(model, ModelStore.State.Ready, tinyAsrVerified)
             SpeechId.Tiny -> true
         } }
     }
@@ -94,16 +106,24 @@ internal fun SpeechModelsPage(speech: SpeechPreferences, selected: SpeechId) {
     val nanoVerified = rememberVerified(SpeechId.Nano, nanoState)
     val smallVerified = rememberVerified(SpeechId.Small, smallState)
     val englishVerified = rememberVerified(SpeechId.English, englishState)
+    val chosenEarly = speech.chosenLanguages
+    val tinyAsrTicks = TinyAsrModels.installTicks.collectAsState().value
+    var tinyAsrVerified by remember(chosenEarly, tinyAsrTicks) { mutableStateOf(false) }
+    LaunchedEffect(chosenEarly, tinyAsrTicks) {
+        tinyAsrVerified = withContext(Dispatchers.IO) { TinyAsrModels.readyFor(context, chosenEarly) }
+    }
     fun stateOf(model: SpeechId): ModelStore.State = when (model) {
         SpeechId.Nano -> nanoState
         SpeechId.Small -> smallState
         SpeechId.English -> englishState
+        SpeechId.TinyAsr -> ModelStore.State.Ready
         SpeechId.Tiny -> ModelStore.State.Ready
     }
     fun verifiedOf(model: SpeechId): Boolean = when (model) {
         SpeechId.Nano -> nanoVerified
         SpeechId.Small -> smallVerified
         SpeechId.English -> englishVerified
+        SpeechId.TinyAsr -> tinyAsrVerified
         SpeechId.Tiny -> true
     }
     val ready: (SpeechId) -> Boolean = { model -> modelReady(model, stateOf(model), verifiedOf(model)) }
@@ -114,6 +134,8 @@ internal fun SpeechModelsPage(speech: SpeechPreferences, selected: SpeechId) {
     if (inUse == SpeechId.Tiny) {
         ModelRowLine("Whisper Tiny", stringResource(R.string.models_summary_tiny))
     }
+    TinyAsrSection(speech, selected, inUse, chosen, translate)
+    Rule()
     SpeechId.downloads.forEachIndexed { index, model ->
         val store = requireNotNull(model.store)
         val state = stateOf(model)
@@ -242,6 +264,184 @@ private fun AdaptiveModelHeader(title: String, summary: String, facts: String?, 
                 Label(title, weight = FontWeight.SemiBold, lines = Int.MAX_VALUE)
                 details()
             }
+        }
+    }
+}
+
+/** A TinyASR pack's name: the languages Hex offers in it, in the phone's own names for them. */
+private fun tinyAsrPackTitle(context: android.content.Context, pack: TinyAsrPack): String =
+    DictationLanguage.available.filter(pack::serves).joinToString(" \u00b7 ") { localizedLanguageName(context, it) }
+
+/** Telegram TinyASR on the Speech model page: the default engine (selected until hand-picked
+ * otherwise), its shared components, then one row per pack — the packs the chosen languages
+ * need first. Downloads are the person's tap, pinned and verified like every other model here;
+ * until a pack lands, dictation falls back to Whisper, as the Settings note says. */
+@Composable
+private fun TinyAsrSection(speech: SpeechPreferences, selected: SpeechId, inUse: SpeechId,
+                           chosen: List<DictationLanguage>, translate: Boolean) {
+    val context = LocalContext.current
+    var deletingPack by remember { mutableStateOf<TinyAsrPack?>(null) }
+    var deletingComponents by remember { mutableStateOf(false) }
+    val trailing = when {
+        inUse == SpeechId.TinyAsr -> "\u2713 " + stringResource(R.string.models_active)
+        selected == SpeechId.TinyAsr -> stringResource(R.string.models_selected)
+        !translate && TinyAsrPack.coversAll(chosen) -> stringResource(R.string.models_recommended)
+        else -> null
+    }
+    Column(Modifier.fillMaxWidth().padding(top = UiSpacing.rowTop, bottom = UiSpacing.rowVertical)) {
+        AdaptiveModelHeader(SpeechId.TinyAsr.title, stringResource(R.string.models_summary_tinyasr),
+            null, trailing, chevron = false)
+    }
+    // The shared components every pack needs: Silero VAD and tinylid.
+    val vadState = TinyAsrComponents.vad.state.collectAsState().value
+    val lidState = TinyAsrComponents.lid.state.collectAsState().value
+    val tinyAsrTicks = TinyAsrModels.installTicks.collectAsState().value
+    var componentsReady by remember(tinyAsrTicks) { mutableStateOf(false) }
+    LaunchedEffect(tinyAsrTicks) {
+        componentsReady = withContext(Dispatchers.IO) {
+            TinyAsrModels.ensureVad(context) != null && TinyAsrModels.ensureLid(context) != null
+        }
+    }
+    val componentsFacts = "${TinyAsrComponents.vad.megabytes + TinyAsrComponents.lid.megabytes} MB"
+    Column(Modifier.fillMaxWidth().padding(top = UiSpacing.rowTop, bottom = UiSpacing.rowVertical)) {
+        AdaptiveModelHeader(stringResource(R.string.models_tinyasr_components),
+            stringResource(R.string.models_tinyasr_components_detail), componentsFacts, null, chevron = false)
+        val loading = listOfNotNull(vadState as? ModelStore.State.Loading, lidState as? ModelStore.State.Loading)
+            .maxOfOrNull { it.percent }
+        val statusLine = when {
+            loading != null -> stringResource(R.string.model_loading, loading)
+            vadState is ModelStore.State.Retry -> modelStatus(vadState)
+            lidState is ModelStore.State.Retry -> modelStatus(lidState)
+            vadState == ModelStore.State.WaitingForWifi || lidState == ModelStore.State.WaitingForWifi ->
+                stringResource(R.string.model_use_mobile_data)
+            !componentsReady && (vadState == ModelStore.State.Ready || lidState == ModelStore.State.Ready) ->
+                stringResource(R.string.models_check)
+            else -> null
+        }
+        if (statusLine != null) {
+            Label(statusLine, size = 13, lines = Int.MAX_VALUE, mod = Modifier.padding(top = UiSpacing.titleToDescription))
+        }
+        if (loading != null) {
+            LinearProgressIndicator(progress = { loading / 100f },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+        if (componentsReady) {
+            SmallMutedAction(stringResource(R.string.fast_english_delete)) { deletingComponents = true }
+        } else if (loading == null) {
+            val actionState = when {
+                vadState is ModelStore.State.Retry -> vadState
+                lidState is ModelStore.State.Retry -> lidState
+                vadState == ModelStore.State.WaitingForWifi || lidState == ModelStore.State.WaitingForWifi ->
+                    ModelStore.State.WaitingForWifi
+                else -> ModelStore.State.Available
+            }
+            modelAction(actionState)?.let { label ->
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                    Action(stringResource(label)) {
+                        speech.downloadAsked(SpeechId.TinyAsr)
+                        for (store in listOf(TinyAsrComponents.vad, TinyAsrComponents.lid)) {
+                            if (store.installed(context) == null) {
+                                if (store.state.value == ModelStore.State.WaitingForWifi) store.useMobileData(context)
+                                else store.download(context)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Rule()
+    val needed = TinyAsrPack.packsFor(chosen)
+    val packs = needed + TinyAsrPack.offered.filter { it !in needed }
+    packs.forEachIndexed { index, pack ->
+        TinyAsrPackRow(pack, speech, selected,
+            inUsePack = inUse == SpeechId.TinyAsr && TinyAsrPack.packFor(speech.spoken) == pack,
+            recommended = !translate && pack == TinyAsrPack.packFor(speech.spoken),
+            onDelete = { deletingPack = pack })
+        if (index < packs.lastIndex) Rule()
+    }
+    deletingPack?.let { pack ->
+        val name = tinyAsrPackTitle(context, pack)
+        val active = selected == SpeechId.TinyAsr && TinyAsrPack.packFor(speech.spoken) == pack
+        HexDialog(name,
+            stringResource(if (active) R.string.models_delete_active else R.string.models_delete_inactive, name),
+            stringResource(R.string.models_delete_confirm), stringResource(R.string.home_cancel),
+            onConfirm = {
+                TinyAsrModels.deletePack(context, pack)
+                if (selected == SpeechId.TinyAsr) SpeechModel.releaseSoon()
+                deletingPack = null
+            }, onDismiss = { deletingPack = null })
+    }
+    if (deletingComponents) {
+        val name = stringResource(R.string.models_tinyasr_components)
+        HexDialog(name,
+            stringResource(R.string.models_delete_inactive, name),
+            stringResource(R.string.models_delete_confirm), stringResource(R.string.home_cancel),
+            onConfirm = {
+                TinyAsrModels.deleteComponents(context)
+                if (selected == SpeechId.TinyAsr) SpeechModel.releaseSoon()
+                deletingComponents = false
+            }, onDismiss = { deletingComponents = false })
+    }
+}
+
+/** One TinyASR pack's row, shaped like the download rows below: download state, progress and
+ * the small actions, with a tap selecting TinyASR once the pack is unpacked and verified. */
+@Composable
+private fun TinyAsrPackRow(pack: TinyAsrPack, speech: SpeechPreferences, selected: SpeechId,
+                           inUsePack: Boolean, recommended: Boolean, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    val state = pack.store.state.collectAsState().value
+    val tinyAsrTicks = TinyAsrModels.installTicks.collectAsState().value
+    var unpacked by remember(pack, state, tinyAsrTicks) { mutableStateOf(false) }
+    LaunchedEffect(pack, state, tinyAsrTicks) {
+        unpacked = state == ModelStore.State.Ready &&
+            withContext(Dispatchers.IO) { TinyAsrModels.ensurePack(context, pack) != null }
+    }
+    val selectable = unpacked && selected != SpeechId.TinyAsr
+    val trailing = when {
+        inUsePack && unpacked -> "\u2713 " + stringResource(R.string.models_active)
+        selected == SpeechId.TinyAsr && unpacked -> stringResource(R.string.models_selected)
+        recommended && selected == SpeechId.TinyAsr -> stringResource(R.string.models_recommended)
+        else -> null
+    }
+    val facts = "${pack.store.megabytes} MB \u00b7 " + stringResource(R.string.models_languages_count,
+        DictationLanguage.available.count(pack::serves))
+    val actionLast = modelAction(state) != null || state == ModelStore.State.Ready ||
+        state is ModelStore.State.Loading || state == ModelStore.State.WaitingForWifi
+    Column(Modifier.fillMaxWidth().clickable(enabled = selectable, role = Role.Button) {
+        speech.selectModel(SpeechId.TinyAsr)
+        SpeechModel.releaseSoon()
+    }.padding(top = UiSpacing.rowTop, bottom = if (actionLast) 6.dp else UiSpacing.rowVertical)) {
+        AdaptiveModelHeader(tinyAsrPackTitle(context, pack), stringResource(R.string.models_summary_tinyasr),
+            facts, trailing, chevron = trailing == null && selectable)
+        val statusLine = when {
+            state == ModelStore.State.Ready && !unpacked -> stringResource(R.string.models_check)
+            state is ModelStore.State.Loading -> stringResource(R.string.model_loading, state.percent)
+            state is ModelStore.State.Retry -> modelStatus(state)
+            state == ModelStore.State.WaitingForWifi -> modelStatus(state)
+            else -> null
+        }
+        if (statusLine != null) {
+            Label(statusLine, size = 13, lines = Int.MAX_VALUE, mod = Modifier.padding(top = UiSpacing.titleToDescription))
+        }
+        (state as? ModelStore.State.Loading)?.let {
+            LinearProgressIndicator(progress = { it.percent / 100f },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+        modelAction(state)?.let { label ->
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                Action(stringResource(label)) {
+                    speech.downloadAsked(SpeechId.TinyAsr)
+                    if (state == ModelStore.State.WaitingForWifi) pack.store.useMobileData(context)
+                    else pack.store.download(context)
+                }
+            }
+        }
+        if (state == ModelStore.State.Ready) {
+            SmallMutedAction(stringResource(R.string.fast_english_delete), onDelete)
+        } else if (state != ModelStore.State.Available) {
+            SmallMutedAction(stringResource(R.string.models_cancel_download)) { pack.store.cancel(context) }
         }
     }
 }

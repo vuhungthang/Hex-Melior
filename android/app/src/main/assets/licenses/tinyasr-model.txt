@@ -1,0 +1,15 @@
+Telegram TinyASR models and runtime by dkaraush (TelegramMessenger)
+https://huggingface.co/TelegramMessenger/TinyASR
+https://github.com/dkaraush/tinyasr
+Apache License, Version 2.0. The complete licence appears in apache-2.0.txt.
+
+The runtime library (libhextinyasr.so in this app) is built from the tinyasr
+sources at commit c2e03f26442ab2e4b9e14c3919a85eede2f86d84. The quantized
+INT4 packs (models/*.tzf.gz), the Silero VAD (models/silero_vad.onnx.gz) and
+tinylid (models/tinylid.bin.gz) are not in the APK; the app downloads them
+only on request, at Hugging Face revision
+0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239, verifying size and SHA-256 before
+use. Recognition runs on this device.
+
+The models were trained primarily on YODAS v3 (ESPnet, CC BY 3.0); voice
+activity detection uses Silero VAD (MIT).

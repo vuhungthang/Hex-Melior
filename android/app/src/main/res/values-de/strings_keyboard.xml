@@ -107,4 +107,6 @@
     <string name="keyboard_cleanup_not_cleaning">Bearbeitung abgelehnt. Originaltext eingefügt.</string>
     <string name="keyboard_cleanup_bad_url">Originaltext eingefügt. Prüfe die Bearbeitungsadresse.</string>
     <string name="keyboard_cleanup_skipped">Bearbeitung übersprungen. Originaltext eingefügt.</string>
+    <string name="settings_auto_capitalisation">Automatische Großschreibung</string>
+    <string name="settings_auto_capitalisation_detail">Schreibt den Satzanfang groß</string>
 </resources>

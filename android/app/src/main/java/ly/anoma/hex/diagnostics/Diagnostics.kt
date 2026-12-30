@@ -576,6 +576,9 @@ internal fun ranOn(ran: RanOn) = when (ran) {
     RanOn.FasterFailed -> "standard dictation, after faster English dictation failed (its try is in the decode's time)"
     RanOn.Online -> "online dictation (the provider you set)"
     RanOn.OnlineFallback -> "standard dictation, after online dictation failed (its try is in the decode's time)"
+    RanOn.TinyAsr -> "Telegram TinyASR"
+    RanOn.TinyAsrLowMemory -> "Whisper after low memory prevented loading TinyASR"
+    RanOn.TinyAsrFallback -> "Whisper after TinyASR was unavailable or returned no text"
 }
 
 /** The last real dictation's durations (MicCapture's [DictationTimes]), or that there was none since Hex started. */

@@ -78,7 +78,9 @@ class SpeechCatalogueTest {
     @Test fun oldInstallsRestartMissingFilesAndUnknownChoices() {
         val files = mutableSetOf(SpeechId.Small, SpeechId.English)
         fun read(key: String?, legacy: Boolean = false) = SpeechId.resolve(key, legacy, files::contains)
-        assertEquals(SpeechId.Small, read(null))
+        // Nothing saved: TinyASR is the default engine (Whisper still writes until its pack is
+        // downloaded; see TinyAsrTest). The legacy faster-English opt-in still resolves first.
+        assertEquals(SpeechId.TinyAsr, read(null))
         assertEquals(SpeechId.English, read(null, true))
         assertEquals(SpeechId.Small, read("unknown", true))
         assertEquals(SpeechId.Small, read(SpeechId.Nano.key))
@@ -89,7 +91,8 @@ class SpeechCatalogueTest {
         assertEquals(SpeechId.Small, read(SpeechId.Nano.key))
         files.clear()
         assertEquals(SpeechId.Tiny, read(SpeechId.Small.key))
-        assertEquals(SpeechId.Tiny, read(null))
+        assertEquals(SpeechId.TinyAsr, read(null))
+        assertEquals(SpeechId.TinyAsr, read(SpeechId.TinyAsr.key))
     }
 
     @Test fun aDownloadReplacesOnlyTheBundledFallback() {
@@ -100,8 +103,15 @@ class SpeechCatalogueTest {
             assertEquals(SpeechId.Tiny, SpeechId.resolve(asked.key, false) { false })
             assertEquals(asked, SpeechId.resolve(asked.key, false) { it == asked })
         }
-        // Nothing saved (an upgrade with Small still downloading): Small takes over by itself.
-        assertEquals(SpeechId.Small, SpeechId.resolve(null, false) { it == SpeechId.Small })
+        // Nothing saved: the TinyASR default itself, never a download finishing elsewhere.
+        assertEquals(SpeechId.TinyAsr, SpeechId.resolve(null, false) { it == SpeechId.Small })
+        // Asking for a download while TinyASR is only the default selects the asked model, as
+        // asking while on the bundled Tiny did; a hand-picked model is never replaced.
+        for (asked in SpeechId.downloads) {
+            assertEquals(asked, SpeechId.afterDownloadAsked(SpeechId.TinyAsr, asked))
+        }
+        assertEquals(SpeechId.TinyAsr, SpeechId.afterDownloadAsked(SpeechId.Tiny, SpeechId.TinyAsr))
+        assertNull(SpeechId.afterDownloadAsked(SpeechId.Small, SpeechId.TinyAsr))
     }
 
     @Test fun translationAndEveryUnsupportedCandidateGoToWhisper() {

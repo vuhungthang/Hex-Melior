@@ -57,15 +57,21 @@ internal object ThemeChoice {
         return dark
     }
 
-    /** Applies the stored choice as the application's night mode; idempotent and safe to call
-     * on every creation path (application, activities, the keyboard service). With no stored
-     * choice it does nothing, leaving the platform default following the system. */
+    /** The platform night mode for a stored choice: forced dark or light, or follow the system
+     * when nothing is stored. The follow-system case must be applied too, not skipped: a night
+     * mode forced earlier in this process (Dark picked, then System chosen again) otherwise
+     * stays in force and the theme never returns to the system (HEX040-VIS-001). Pure. */
+    internal fun nightModeFor(storedDark: Boolean?): Int = when (storedDark) {
+        true -> android.app.UiModeManager.MODE_NIGHT_YES
+        false -> android.app.UiModeManager.MODE_NIGHT_NO
+        null -> android.app.UiModeManager.MODE_NIGHT_AUTO
+    }
+
+    /** Applies the stored choice as the application's night mode (see [nightModeFor]); idempotent and safe to call
+     * on every creation path (application, activities, the keyboard service). Nothing stored
+     * applies follow-the-system, clearing any mode forced earlier in the process. */
     fun apply(context: Context) {
-        val mode = when (stored(context)) {
-            true -> android.app.UiModeManager.MODE_NIGHT_YES
-            false -> android.app.UiModeManager.MODE_NIGHT_NO
-            null -> return
-        }
+        val mode = nightModeFor(stored(context))
         runCatching {
             context.getSystemService(android.app.UiModeManager::class.java)?.setApplicationNightMode(mode)
         }

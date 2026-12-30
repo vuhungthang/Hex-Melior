@@ -69,6 +69,12 @@ internal object SpeechModel {
     private var sessionModel: SpeechId? = null
     /** Whether libhexenglish.so has been loaded in this process: until then nothing touches [Parakeet]. */
     @Volatile private var sessionLibraryUsed = false
+    // TinyASR's loaded pack (one at a time, like the Parakeet session) and its tinylid handle.
+    private var tinyAsrHandle = 0L
+    private var tinyAsrPack: TinyAsrPack? = null
+    private var lidHandle = 0L
+    /** Whether libhextinyasr.so has been loaded in this process: until then nothing touches [TinyAsr]. */
+    @Volatile private var tinyAsrLibraryUsed = false
     /** Android's available memory below which an English dictation keeps today's model, when that is the one loaded,
      * rather than load another: loading is what gets the keyboard's process killed. */
     private const val SHORT_OF_MEMORY = 300_000_000L
@@ -114,7 +120,13 @@ internal object SpeechModel {
     @Synchronized fun prepare(app: Context, options: SpeechOptions): Boolean {
         val engine = engineFor(options)
         val before = opened
-        if (engine == Engine.Standard || openSession(app, engine) != null) { load(app, options.model); ensurePool() }
+        if (engine == Engine.TinyAsr) {
+            // Best effort: warm tinylid and the spoken language's pack while recording. When
+            // either is not downloaded, the decode falls back to Whisper on the same audio
+            // (which loads its model then), so warming must not load Whisper over TinyASR here.
+            openLid(app)
+            TinyAsrPack.packFor(options.spoken)?.let { openTinyAsrPack(app, it) }
+        } else if (engine == Engine.Standard || openSession(app, engine) != null) { load(app, options.model); ensurePool() }
         keep()
         return opened != before
     }
@@ -148,16 +160,21 @@ internal object SpeechModel {
         standardModelUsed = null
         val engine = engineFor(options)
         val decoded = transcribe(engine, pcm, count, { abandoned == job },
-            english = { audio, n ->
-                val unavailable = openSession(app, engine)
-                if (abandoned == job) EnglishResult.Failed
-                else if (unavailable != null) unavailable
-                else if (engine == Engine.Nano) {
-                    decodeStarts()
-                    val languages = options.nanoLanguages()
-                    val codes = languages.map { it.code }.toTypedArray()
-                    nanoResult(Parakeet.decode(session, audio, n, null, job, codes), languages, options.recognitionHints)
-                } else decodeEnglish(app, audio, n, options.recognitionHints, job)
+            fast = { audio, n ->
+                if (engine == Engine.TinyAsr) {
+                    if (abandoned == job) EnglishResult.Failed
+                    else decodeTinyAsr(app, audio, n, options, job)
+                } else {
+                    val unavailable = openSession(app, engine)
+                    if (abandoned == job) EnglishResult.Failed
+                    else if (unavailable != null) unavailable
+                    else if (engine == Engine.Nano) {
+                        decodeStarts()
+                        val languages = options.nanoLanguages()
+                        val codes = languages.map { it.code }.toTypedArray()
+                        nanoResult(Parakeet.decode(session, audio, n, null, job, codes), languages, options.recognitionHints)
+                    } else decodeEnglish(app, audio, n, options.recognitionHints, job)
+                }
             },
             standard = { audio, n -> decodeStandard(app, options.model, audio, n, options.languages.joinToString(",") { it.code }, options.translate,
                 whisperPrompt(options.recognitionHints), job, languageSwitchThreshold(n, options.languages)) })
@@ -168,7 +185,9 @@ internal object SpeechModel {
         val usedModel = when (decoded.ran) {
             RanOn.Nano -> SpeechId.Nano
             RanOn.Faster -> SpeechId.English
+            RanOn.TinyAsr -> SpeechId.TinyAsr
             RanOn.Standard, RanOn.NanoFallback, RanOn.NanoLowMemory, RanOn.FasterFailed,
+            RanOn.TinyAsrFallback, RanOn.TinyAsrLowMemory,
             RanOn.NoFile, RanOn.LowMemory, RanOn.LoadFailed -> standardModelUsed
             RanOn.Online, RanOn.OnlineFallback -> null
         }
@@ -208,6 +227,49 @@ internal object SpeechModel {
                 }
             }?.trim()
             ?.let(EnglishResult::Text) ?: EnglishResult.Failed
+    }
+
+    /** TinyASR on [pcm]: tinylid picks the language among the candidates (the spoken one when it
+     * cannot or is not downloaded), that language's pack decodes it in one full-context pass.
+     * Every unavailability reports [EnglishResult.Unavailable] so [transcribe] falls back to
+     * today's model on the same audio; a failed or discarded decode reports Failed likewise. */
+    private fun decodeTinyAsr(app: Context, pcm: ShortArray, count: Int, options: SpeechOptions, job: Long): EnglishResult {
+        val candidates = options.languages
+        var lang = options.spoken
+        var detected: DictationLanguage? = null
+        if (candidates.size > 1) {
+            val lid = openLid(app)
+            if (lid != 0L) {
+                val heard = runCatching {
+                    TinyAsr.detect(lid, pcm, count, candidates.joinToString(",") { it.code })
+                }.getOrNull()
+                val found = candidates.firstOrNull { it.code == heard }
+                    ?: candidates.firstOrNull { heard != null && heard.substringBefore('-') == it.code }
+                if (found != null) { lang = found; detected = found }
+            }
+        }
+        val pack = TinyAsrPack.packFor(lang) ?: TinyAsrPack.packFor(options.spoken)
+            ?: return EnglishResult.Unavailable(Unready.NoFile)
+        if (lang.code !in pack.codes) {
+            // The detected language has no pack here (or detection narrowed to a variant):
+            // decode in the spoken language when this pack can, else fall back.
+            if (options.spoken.code in pack.codes) { lang = options.spoken; detected = null }
+            else return EnglishResult.Unavailable(Unready.NoFile)
+        }
+        openTinyAsrPack(app, pack)?.let { return it }
+        if (abandoned == job) return EnglishResult.Failed
+        decodeStarts()
+        val bytes = try {
+            TinyAsr.decode(tinyAsrHandle, pcm, count, lang.code, job)
+        } catch (_: LinkageError) {
+            null
+        }
+        if (bytes == null) return EnglishResult.Failed
+        val text = TinyAsrText.textFromPieces(bytes)
+        if (text.isBlank()) return EnglishResult.Silence
+        val choice = detected?.let { LanguageChoice(candidates, candidates.indexOf(it), null) }
+            ?: if (candidates.size == 1) LanguageChoice(candidates, 0, null) else null
+        return EnglishResult.Text(text, choice)
     }
 
     /** English's typing model, shared with the keyboard when both run in the same process, for [SentenceEnds]. */
@@ -278,17 +340,21 @@ internal object SpeechModel {
 
     /** Ends [job]'s decode at whisper.cpp's next check (after an encoder pass or a token). Not under the lock,
      * which that decode holds. */
-    fun abort(job: Long) { abandoned = job; Whisper.abort(job); if (sessionLibraryUsed) Parakeet.abort(job) }
+    fun abort(job: Long) {
+        abandoned = job; Whisper.abort(job)
+        if (sessionLibraryUsed) Parakeet.abort(job)
+        if (tinyAsrLibraryUsed) TinyAsr.abort(job)
+    }
 
     /** Frees the model off the caller's thread (it may wait for a dictation in progress). */
     fun releaseSoon() { timer.execute(::release) }
 
-    @Synchronized private fun release() { pending?.cancel(false); pending = null; unload(); freeSession() }
+    @Synchronized private fun release() { pending?.cancel(false); pending = null; unload(); freeSession(); freeTinyAsr() }
 
     private fun load(app: Context, requested: SpeechId = SpeechId.Small): SpeechId {
         val path = if (requested == SpeechId.Tiny) null else ModelStore.small.verified(app)?.absolutePath
         if (handle != 0L && loaded == (path ?: "")) return if (path != null) SpeechId.Small else SpeechId.Tiny
-        unload(); freeSession()
+        unload(); freeSession(); freeTinyAsr()
         if (path != null && !shortOfMemory(app, false) && open(app, path)) return SpeechId.Small
         open(app, null)
         return SpeechId.Tiny
@@ -310,7 +376,7 @@ internal object SpeechModel {
         val model = if (engine == Engine.Nano) SpeechId.Nano else SpeechId.English
         val file = model.store?.verified(app) ?: return EnglishResult.Unavailable(Unready.NoFile)
         if (session != 0L && sessionModel == model) return null
-        unload(); freeSession()
+        unload(); freeSession(); freeTinyAsr()
         if (shortOfMemory(app, model == SpeechId.Nano)) return EnglishResult.Unavailable(Unready.LowMemory)
         val loadedSession = try {
             Parakeet.load(file.absolutePath, threads)
@@ -331,6 +397,60 @@ internal object SpeechModel {
         if (session != 0L) Parakeet.free(session)
         session = 0L
         sessionModel = null
+    }
+
+    /** tinylid's handle, loaded once per process (or 0 when its download is not verified). */
+    private fun openLid(app: Context): Long {
+        if (lidHandle != 0L) return lidHandle
+        val lid = TinyAsrModels.ensureLid(app) ?: return 0L
+        val vad = TinyAsrModels.ensureVad(app) ?: return 0L
+        val loaded = try {
+            TinyAsr.loadLid(lid.absolutePath, vad.absolutePath, threads)
+        } catch (_: LinkageError) {
+            0L
+        } catch (_: Exception) {
+            0L
+        }
+        if (loaded == 0L) return 0L
+        opened++
+        lidHandle = loaded
+        tinyAsrLibraryUsed = true
+        return loaded
+    }
+
+    /** [pack]'s session open, or why it cannot be: download not verified, memory short, load
+     * failed. Opening it frees the Whisper model and the transcribe.cpp session, as theirs do. */
+    private fun openTinyAsrPack(app: Context, pack: TinyAsrPack): EnglishResult.Unavailable? {
+        val packFile = TinyAsrModels.ensurePack(app, pack) ?: return EnglishResult.Unavailable(Unready.NoFile)
+        val vadFile = TinyAsrModels.ensureVad(app) ?: return EnglishResult.Unavailable(Unready.NoFile)
+        if (tinyAsrHandle != 0L && tinyAsrPack == pack) return null
+        if (shortOfMemory(app, false)) return EnglishResult.Unavailable(Unready.LowMemory)
+        unload(); freeSession(); freeTinyAsrPack()
+        val loaded = try {
+            TinyAsr.load(packFile.absolutePath, vadFile.absolutePath, threads)
+        } catch (_: LinkageError) {
+            0L
+        } catch (_: Exception) {
+            0L
+        }
+        if (loaded == 0L) return EnglishResult.Unavailable(Unready.LoadFailed)
+        opened++
+        tinyAsrHandle = loaded
+        tinyAsrPack = pack
+        tinyAsrLibraryUsed = true
+        return null
+    }
+
+    private fun freeTinyAsrPack() {
+        if (tinyAsrHandle != 0L) TinyAsr.free(tinyAsrHandle)
+        tinyAsrHandle = 0L
+        tinyAsrPack = null
+    }
+
+    private fun freeTinyAsr() {
+        freeTinyAsrPack()
+        if (lidHandle != 0L) TinyAsr.freeLid(lidHandle)
+        lidHandle = 0L
     }
 
     private fun shortOfMemory(app: Context, nano: Boolean): Boolean {

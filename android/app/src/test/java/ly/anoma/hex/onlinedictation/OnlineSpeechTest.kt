@@ -388,8 +388,10 @@ class OnlineSpeechTest {
         val opts = options(null)
         assertNull(ModelChoice.sample(times(RanOn.Online), opts))
         assertNull(ModelChoice.sample(times(RanOn.OnlineFallback), opts))
-        // The catalogue itself is untouched: still the downloaded models plus bundled Tiny, in order.
-        assertEquals(listOf("cohere-2-nano", "whisper-small", "parakeet", "tiny"),
+        // The catalogue itself is untouched by online dictation: still the downloaded models,
+        // TinyASR (no single file; per-language packs), plus bundled Tiny, in order. Online
+        // added no entry of its own.
+        assertEquals(listOf("cohere-2-nano", "whisper-small", "parakeet", "tinyasr", "tiny"),
             ly.anoma.hex.speech.SpeechId.entries.map { it.key })
     }
 

@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
             contentResolver.registerContentObserver(Settings.Secure.getUriFor(name), false, changed)
         refresh()
         SpeechId.downloads.forEach { it.store?.refresh(this) }
+        TinyAsrModels.refreshAll(this)
         speech.migrateModel()
         setContent {
             HexTheme {
@@ -146,7 +147,7 @@ class MainActivity : ComponentActivity() {
                 val setupPlan = speechModelPlan(savedModel, speech.chosenLanguages,
                     speech.translation && speech.translatable, ready = { it == SpeechId.Tiny })
                 val setupModel = setupPlan.offered
-                val model = requireNotNull(setupModel.store).state.collectAsState().value
+                val model = speechModelStore(setupModel, speech.phoneLanguage.spoken).state.collectAsState().value
                 when (page) {
                     3 -> HexSettings(setup, speech, typing,
                         { go(1) }, { go(2) }, { go(4) })
@@ -156,17 +157,37 @@ class MainActivity : ComponentActivity() {
                         enable = { enabling = true; startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                         choose = { imm.showInputMethodPicker() },
                         rowAction = {
-                            val store = requireNotNull(setupModel.store)
                             speech.downloadAsked(setupModel)
-                            if (model == ModelStore.State.WaitingForWifi) store.useMobileData(this) else store.download(this)
+                            if (setupModel == SpeechId.TinyAsr) {
+                                val stores = listOfNotNull(
+                                    TinyAsrPack.packFor(speech.phoneLanguage.spoken)?.store,
+                                    TinyAsrComponents.vad, TinyAsrComponents.lid)
+                                stores.forEach { store ->
+                                    if (store.state.value == ModelStore.State.WaitingForWifi) store.useMobileData(this)
+                                    else store.download(this)
+                                }
+                            } else {
+                                val store = requireNotNull(setupModel.store)
+                                if (model == ModelStore.State.WaitingForWifi) store.useMobileData(this) else store.download(this)
+                            }
                         },
                         openSettings = { go(3) }, openSetup = { go(1) }, openChat = { go(4) })
                     else -> SetupScreen(setup, ::go, ::askForMic,
                         enable = { enabling = true; startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                         choose = { imm.showInputMethodPicker() }, model = model, setupModel = setupModel, rowAction = {
-                            val store = requireNotNull(setupModel.store)
                             speech.downloadAsked(setupModel)
-                            if (model == ModelStore.State.WaitingForWifi) store.useMobileData(this) else store.download(this)
+                            if (setupModel == SpeechId.TinyAsr) {
+                                val stores = listOfNotNull(
+                                    TinyAsrPack.packFor(speech.phoneLanguage.spoken)?.store,
+                                    TinyAsrComponents.vad, TinyAsrComponents.lid)
+                                stores.forEach { store ->
+                                    if (store.state.value == ModelStore.State.WaitingForWifi) store.useMobileData(this)
+                                    else store.download(this)
+                                }
+                            } else {
+                                val store = requireNotNull(setupModel.store)
+                                if (model == ModelStore.State.WaitingForWifi) store.useMobileData(this) else store.download(this)
+                            }
                         },
                         typing = typing, language = speech.phoneLanguage)
                 }
@@ -236,8 +257,17 @@ internal fun HexTheme(content: @Composable () -> Unit) {
     val ink = colorResource(R.color.ink)
     val page = colorResource(R.color.page)
     // The stored choice is the source of truth; the system only fills in when none is stored.
+    // Keyboard › Appearance › Theme writes the same setup store, so listen for it and redraw at once
+    // (ThemeChoice.apply also sets the platform night mode, which carries the choice to the IME).
     val themeContext = androidx.compose.ui.platform.LocalContext.current
-    val darkNow = ThemeChoice.effectiveDark(themeContext)
+    var themeRevision by remember { mutableIntStateOf(0) }
+    DisposableEffect(themeContext) {
+        val store = themeContext.getSharedPreferences("setup", android.content.Context.MODE_PRIVATE)
+        val changed = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> themeRevision++ }
+        store.registerOnSharedPreferenceChangeListener(changed)
+        onDispose { store.unregisterOnSharedPreferenceChangeListener(changed) }
+    }
+    val darkNow = remember(themeRevision) { ThemeChoice.effectiveDark(themeContext) }
     SideEffect { (themeContext as? Activity)?.let(ThemeChoice::applySystemBars) }
     val scheme = if (darkNow) darkColorScheme() else lightColorScheme()
     MaterialTheme(typography = hexTypography, colorScheme = scheme.copy(
@@ -385,7 +415,7 @@ private fun PracticePad(setup: Setup, speech: SpeechPreferences, typing: TypingP
             // One action when setup is unfinished or the chosen speech model is missing.
             val actionLabel = when {
                 !setup.ready -> stringResource(setup.next.label)
-                model == ModelStore.State.Available -> stringResource(R.string.model_download) + " " + setupModel.store?.megabytes + " MB"
+                model == ModelStore.State.Available -> stringResource(R.string.model_download) + " " + speechModelStore(setupModel, speech.spoken).megabytes + " MB"
                 model == ModelStore.State.WaitingForWifi -> stringResource(R.string.model_use_mobile_data)
                 model is ModelStore.State.Retry -> stringResource(R.string.model_try_again)
                 else -> null
@@ -408,7 +438,7 @@ private fun PracticePad(setup: Setup, speech: SpeechPreferences, typing: TypingP
                     Text(actionLabel, style = MaterialTheme.typography.titleMedium)
                 }
                 if (model is ModelStore.State.Loading || model == ModelStore.State.WaitingForWifi) {
-                    TextButton(onClick = { setupModel.store?.cancel(context) },
+                    TextButton(onClick = { speechModelStore(setupModel, speech.spoken).cancel(context) },
                         modifier = Modifier.padding(horizontal = 24.dp)) {
                         Text(stringResource(R.string.models_cancel_download))
                     }
@@ -579,7 +609,7 @@ private fun SetupScreen(setup: Setup, go: (Int) -> Unit, ask: () -> Unit, enable
                             else -> R.string.setup_keyboard_off
                         }), setup.chosen)
                         HorizontalDivider(color = colors.outline)
-                        ModelRow(setupModel, model, rowAction)
+                        ModelRow(setupModel, speechModelStore(setupModel, language.spoken), model, rowAction)
                         HorizontalDivider(color = colors.outline)
                         SetupRow(stringResource(R.string.settings_dictation_language), languageNote(language), false)
                     }
@@ -699,19 +729,19 @@ internal fun modelAction(state: ModelStore.State) = when (state) {
     else -> null
 }
 
-@Composable private fun ModelRow(model: SpeechId, state: ModelStore.State, download: () -> Unit) {
+@Composable private fun ModelRow(model: SpeechId, store: ModelStore, state: ModelStore.State, download: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 54.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(model.title, fontWeight = FontWeight.Medium)
-                Text("${model.store?.megabytes} MB · " + if (state == ModelStore.State.Available && model == SpeechId.Nano) stringResource(R.string.models_recommended) else modelStatus(state),
+                Text("${store.megabytes} MB · " + if (state == ModelStore.State.Available && model == SpeechId.Nano) stringResource(R.string.models_recommended) else modelStatus(state),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
         modelAction(state)?.let { TextButton(onClick = download) { Text(stringResource(it)) } }
         val context = LocalContext.current
         if (state is ModelStore.State.Loading || state == ModelStore.State.WaitingForWifi)
-            TextButton(onClick = { model.store?.cancel(context) }) { Text(stringResource(R.string.models_cancel_download)) }
+            TextButton(onClick = { store.cancel(context) }) { Text(stringResource(R.string.models_cancel_download)) }
         if (state is ModelStore.State.Loading) LinearProgressIndicator(progress = { state.percent / 100f },
             modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.outline)
     }
