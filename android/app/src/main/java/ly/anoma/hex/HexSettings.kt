@@ -237,13 +237,12 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                         FlatEntry(stringResource(R.string.model_title),
                             modelPlan.inUse.title,
                             null) { open(Page.Models) }
-                        FlatEntry(stringResource(R.string.settings_keyboard_setup),
-                            stringResource(when {
-                                setup.chosen -> R.string.setup_keyboard_chosen
-                                setup.enabled -> R.string.setup_keyboard_enabled
-                                else -> R.string.setup_keyboard_off
-                            }), null, action = openSetup)
-                        FlatEntry(stringResource(R.string.settings_keyboard), null, null,
+                        if (!setup.ready) {
+                            FlatEntry(stringResource(R.string.setup_title),
+                                stringResource(setup.next.label), null, action = openSetup)
+                        }
+                        FlatEntry(stringResource(R.string.settings_keyboard),
+                            stringResource(R.string.settings_keyboard_summary), null,
                             divider = hasSaved) { open(Page.Keyboard) }
                         if (hasSaved) FlatEntry(stringResource(R.string.saved_words),
                             stringResource(R.string.saved_words_detail), null, divider = false) { open(Page.SavedWords) }

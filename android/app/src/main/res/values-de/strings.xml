@@ -60,6 +60,7 @@ Hex verarbeitet Eingaben auf diesem Telefon.</string>
 
     <!-- Settings -->
     <string name="settings_keyboard">Tastatur</string>
+    <string name="settings_keyboard_summary">Tippen, Aussehen, Werkzeuge und Layouts</string>
     <string name="settings_privacy">Datenschutz</string>
     <string name="settings_automatic">Automatisch</string>
     <string name="settings_dictation_language">Diktiersprache</string>

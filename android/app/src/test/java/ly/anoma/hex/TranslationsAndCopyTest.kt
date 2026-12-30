@@ -205,6 +205,7 @@ class TranslationsAndCopyTest {
             "keyboard_route_recording", "keyboard_route_text", "keyboard_route_both_sent", "privacy_sent_to",
             "keyboard_release_insert", "keyboard_tap_insert",
             "instructions_default", "languages_choose_hint_one", "languages_max_three",
+            "settings_keyboard", "settings_keyboard_summary",
             "languages_all", "setup_try_done", "models_selected", "models_summary_nano",
             "models_summary_small", "models_summary_english", "models_summary_tiny",
             "settings_privacy_policy", "practice_placeholder_choose", "languages_using_whisper",
@@ -230,7 +231,7 @@ class TranslationsAndCopyTest {
         }
         val removed = setOf("models_no_languages", "models_needs_memory", "models_all", "models_built_in",
             "keyboard_route_online", "models_use", "languages_model_missing", "keyboard_listening",
-            "keyboard_route_both", "keyboard_route_two_services") + oldHowKeys
+            "keyboard_route_both", "keyboard_route_two_services", "settings_keyboard_setup") + oldHowKeys
         val allDirs = listOf("values") + fullLocales.map { "values-$it" } + modelLocales.map { "values-$it" }
         for (dirName in allDirs.distinct()) {
             val keys = keysIn(File(res, dirName)).keys

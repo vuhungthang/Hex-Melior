@@ -18,7 +18,8 @@
     <string name="keyboard_cleaned">Đã sửa</string>
     <string name="keyboard_hint_hold">Giữ phím Hex để nói</string>
     <string name="privacy_licences_title">Riêng tư &amp; giấy phép</string>
-    <string name="settings_keyboard_setup">Thiết lập bàn phím</string>
+    <string name="settings_keyboard">Bàn phím</string>
+    <string name="settings_keyboard_summary">Gõ, giao diện, công cụ và bố cục</string>
     <string name="practice_placeholder">Giữ phím Hex để nói</string>
     <string name="practice_placeholder_choose">Chọn Hex để bắt đầu</string>
     <string name="languages_title">Ngôn ngữ</string>

@@ -2,6 +2,7 @@
     <!-- Keyboard settings: the hub and its pages (v3), as the emoji titles in strings_emoji.xml:
          this locale carries only part of the app, so the rest stays untranslated here. -->
     <string name="settings_search_keyboard">Søk i tastaturinnstillingene</string>
+    <string name="settings_keyboard_summary">Skriving, utseende, verktøy og layouter</string>
     <string name="keyboard_section_type">Skriving og retting</string>
     <string name="keyboard_section_look">Utseende og verktøy</string>
     <string name="keyboard_section_system">System</string>

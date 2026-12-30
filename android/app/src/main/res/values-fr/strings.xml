@@ -2,6 +2,7 @@
     <!-- Keyboard settings: the hub and its pages (v3), as the emoji titles in strings_emoji.xml:
          this locale carries only part of the app, so the rest stays untranslated here. -->
     <string name="settings_search_keyboard">Rechercher dans les réglages du clavier</string>
+    <string name="settings_keyboard_summary">Saisie, apparence, outils et dispositions</string>
     <string name="keyboard_section_type">Saisie et correction</string>
     <string name="keyboard_section_look">Apparence et outils</string>
     <string name="keyboard_section_system">Système</string>

@@ -52,6 +52,7 @@ Hex yazmayı bu telefonda işler.</string>
     <string name="home_copied">Kopyalandı</string>
 
     <string name="settings_keyboard">Klavye</string>
+    <string name="settings_keyboard_summary">Yazma, görünüm, araçlar ve düzenler</string>
     <string name="settings_privacy">Gizlilik</string>
     <string name="settings_automatic">Otomatik</string>
     <string name="settings_dictation_language">Dikte dili</string>

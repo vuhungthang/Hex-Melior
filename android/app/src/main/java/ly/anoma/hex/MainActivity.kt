@@ -140,9 +140,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             HexTheme {
                 val softwareKeyboard = LocalSoftwareKeyboardController.current
+                // Setup opened from Settings returns there on Back while incomplete; onboarding's own
+                // Back keeps its practice-pad destination once setup is ready.
+                var setupFromSettings by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(page) { if (page == 3) softwareKeyboard?.hide() }
                 BackHandler(page == 3 || page == 4) { go(2) }
-                BackHandler(page == 1 && setup.ready) { go(2) }
+                BackHandler(page == 1 && (setup.ready || setupFromSettings)) {
+                    if (setupFromSettings) { setupFromSettings = false; go(3) } else go(2)
+                }
+                // Every way out of setup (Skip, auto-go when ready, Next) drops the Settings origin.
+                val leaveSetup: (Int) -> Unit = { target -> setupFromSettings = false; go(target) }
                 val savedModel = selectedSpeechModel(speech, page)
                 val setupPlan = speechModelPlan(savedModel, speech.chosenLanguages,
                     speech.translation && speech.translatable, ready = { it == SpeechId.Tiny })
@@ -150,7 +157,7 @@ class MainActivity : ComponentActivity() {
                 val model = speechModelStore(setupModel, speech.phoneLanguage.spoken).state.collectAsState().value
                 when (page) {
                     3 -> HexSettings(setup, speech, typing,
-                        { go(1) }, { go(2) }, { go(4) })
+                        { setupFromSettings = true; go(1) }, { go(2) }, { go(4) })
                     4 -> ChatPad(setup, { go(2) }, { go(3) })
                     2 -> PracticePad(setup, speech, typing, model, setupModel,
                         ask = ::askForMic,
@@ -171,8 +178,8 @@ class MainActivity : ComponentActivity() {
                                 if (model == ModelStore.State.WaitingForWifi) store.useMobileData(this) else store.download(this)
                             }
                         },
-                        openSettings = { go(3) }, openSetup = { go(1) }, openChat = { go(4) })
-                    else -> SetupScreen(setup, ::go, ::askForMic,
+                        openSettings = { go(3) }, openSetup = { setupFromSettings = false; go(1) }, openChat = { go(4) })
+                    else -> SetupScreen(setup, leaveSetup, ::askForMic,
                         enable = { enabling = true; startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                         choose = { imm.showInputMethodPicker() }, model = model, setupModel = setupModel, rowAction = {
                             speech.downloadAsked(setupModel)

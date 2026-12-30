@@ -54,6 +54,7 @@ Hex обрабатывает ввод на этом телефоне.</string>
     <string name="home_copied">Скопировано</string>
 
     <string name="settings_keyboard">Клавиатура</string>
+    <string name="settings_keyboard_summary">Ввод, оформление, инструменты и раскладки</string>
     <string name="settings_privacy">Конфиденциальность</string>
     <string name="settings_automatic">Автоматически</string>
     <string name="settings_dictation_language">Язык диктовки</string>

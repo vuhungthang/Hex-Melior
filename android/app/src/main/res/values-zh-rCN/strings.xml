@@ -52,6 +52,7 @@ Hex 在本机处理输入。</string>
     <string name="home_copied">已复制</string>
 
     <string name="settings_keyboard">键盘</string>
+    <string name="settings_keyboard_summary">输入、外观、工具和布局</string>
     <string name="settings_privacy">隐私</string>
     <string name="settings_automatic">自动</string>
     <string name="settings_dictation_language">听写语言</string>
