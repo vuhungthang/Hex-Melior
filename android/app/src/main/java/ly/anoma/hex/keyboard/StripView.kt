@@ -92,11 +92,12 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     // tools and back. The tools stay until the suggestions change (typing, a pick, another field).
     private val toolsKey = toolButton(R.drawable.ic_tools, R.string.keyboard_tools_show) { toolsPinned = !toolsPinned; update() }
     private var toolsPinned = false
-    // Labs › Keyboard › Clipboard keys: Copy, Paste and Clipboard right beside the Hex key while the strip is idle.
+    // Labs › Keyboard › Clipboard keys: Copy, Paste, Clipboard and Settings right beside the Hex key while the strip is idle.
     private val clipKeysRow = LinearLayout(context)
     private val clipCopy = toolButton(R.drawable.ic_copy, R.string.keyboard_tool_copy) { ime.copyField() }
     private val clipPaste = toolButton(R.drawable.ic_paste, R.string.keyboard_tool_paste) { ime.pasteClipboard() }
     private val clipHistory = toolButton(R.drawable.ic_clipboard, R.string.keyboard_menu_clipboard) { host.openClipboard() }
+    private val clipSettings = toolButton(R.drawable.ic_settings, R.string.keyboard_tool_settings) { ime.openKeyboardSettings() }
     // Undo dictation, in the slots' place after a dictation (iPhone Hex's chip).
     private val undoChip = TextView(context)
     private val undoBox = FrameLayout(context)
@@ -274,7 +275,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         cleanedRow.visibility = GONE
         idleRow.addView(cleanedRow, LinearLayout.LayoutParams(0, -1, 1f))
         clipKeysRow.gravity = Gravity.CENTER_VERTICAL
-        listOf(clipCopy, clipPaste, clipHistory).forEach { clipKeysRow.addView(it, LinearLayout.LayoutParams(dp(36), -1)) }
+        listOf(clipCopy, clipPaste, clipHistory, clipSettings).forEach { clipKeysRow.addView(it, LinearLayout.LayoutParams(dp(36), -1)) }
         clipKeysRow.visibility = GONE
         idleRow.addView(clipKeysRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, -1))
         listeningText.apply {
@@ -523,6 +524,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         clipCopy.visibility = if (ClipKey.Copy in clipKeys) VISIBLE else GONE
         clipPaste.visibility = if (ClipKey.Paste in clipKeys) VISIBLE else GONE
         clipHistory.visibility = if (ClipKey.Clipboard in clipKeys) VISIBLE else GONE
+        clipSettings.visibility = if (ClipKey.Settings in clipKeys) VISIBLE else GONE
         noticeRow.visibility = if (noted) VISIBLE else GONE
         undoBox.visibility = if (undo) VISIBLE else GONE
         cleanedRow.visibility = if (cleaned) VISIBLE else GONE

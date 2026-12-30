@@ -403,7 +403,7 @@ Hex 在本机处理输入。</string>
     <string name="clipboard_history">剪贴板历史记录</string>
     <string name="clipboard_history_detail">读取您复制的内容，并在此手机上保留最近的 20 条文本，每条保留一小时，除非您固定它。会跳过被应用标记为敏感的文本。关闭即删除它们。</string>
     <string name="clipboard_keys">剪贴板按键</string>
-    <string name="clipboard_keys_detail">Hex 键旁的复制、粘贴和剪贴板图标。复制会复制所选文本；未选内容时复制整个字段。开启剪贴板历史记录时显示剪贴板。密码字段中从不显示。</string>
+    <string name="clipboard_keys_detail">Hex 键旁的复制、粘贴、剪贴板和设置图标。复制会复制所选文本；未选内容时复制整个字段。开启剪贴板历史记录时显示剪贴板。设置会打开 Hex 的键盘设置。密码字段中从不显示。</string>
     <string name="closing_quote_takes_space">闭合引号占用空格</string>
     <string name="closing_quote_takes_space_detail">引号未闭合时输入的闭合引号会紧贴其前面的单词</string>
     <string name="compact_german">紧凑德语布局</string>

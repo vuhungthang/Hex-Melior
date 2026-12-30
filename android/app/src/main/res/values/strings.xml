@@ -595,7 +595,7 @@ Hex will switch to an available Whisper model.</string>
     <string name="clipboard_history">Clipboard history</string>
     <string name="clipboard_history_detail">Reads what you copy and keeps the last 20 texts on this phone, each for an hour unless you pin it. Skips text an app marks as sensitive. Turning it off deletes them.</string>
     <string name="clipboard_keys">Clipboard keys</string>
-    <string name="clipboard_keys_detail">Copy, paste and clipboard icons beside the Hex key. Copy takes the selected text, or the whole field when nothing is selected. Clipboard shows with Clipboard history on. Never in password fields.</string>
+    <string name="clipboard_keys_detail">Copy, paste, clipboard and settings icons beside the Hex key. Copy takes the selected text, or the whole field when nothing is selected. Clipboard shows with Clipboard history on. Settings opens Hex’s Keyboard settings. Never in password fields.</string>
     <string name="closing_quote_takes_space">Closing quotes take the space</string>
     <string name="closing_quote_takes_space_detail">A closing quote typed while a quote is open goes against the word before it</string>
     <string name="compact_german">Compact German layout</string>

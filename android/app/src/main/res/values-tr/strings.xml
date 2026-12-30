@@ -413,7 +413,7 @@ Hex yazmayı bu telefonda işler.</string>
     <string name="clipboard_history">Pano geçmişi</string>
     <string name="clipboard_history_detail">Kopyaladıklarınızı okur ve son 20 metni bu telefonda tutar, her biri bir saat, sabitlenmedikçe. Bir uygulamanın hassas olarak işaretlediği metni atlar. Kapatmak onları siler.</string>
     <string name="clipboard_keys">Pano tuşları</string>
-    <string name="clipboard_keys_detail">Hex tuşunun yanında kopyala, yapıştır ve pano simgeleri. Kopyala, seçili metni veya hiçbir şey seçili değilse tüm alanı alır. Pano, Pano geçmişi açıkken görünür. Parola alanlarında asla.</string>
+    <string name="clipboard_keys_detail">Hex tuşunun yanında kopyala, yapıştır, pano ve ayarlar simgeleri. Kopyala, seçili metni veya hiçbir şey seçili değilse tüm alanı alır. Pano, Pano geçmişi açıkken görünür. Ayarlar, Hex’in Klavye ayarlarını açar. Parola alanlarında asla.</string>
     <string name="closing_quote_takes_space">Kapanış tırnakları boşluğu alır</string>
     <string name="closing_quote_takes_space_detail">Bir alıntı açıkken yazılan kapanış tırnağı, kendisinden önceki sözcüğe bitişir</string>
     <string name="compact_german">Kompakt Almanca düzen</string>

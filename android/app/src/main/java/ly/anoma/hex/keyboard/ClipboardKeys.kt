@@ -1,13 +1,13 @@
 package ly.anoma.hex.keyboard
 
 /** A key Labs › Keyboard › Clipboard keys adds to the strip beside the Hex key, in this order. */
-internal enum class ClipKey { Copy, Paste, Clipboard }
+internal enum class ClipKey { Copy, Paste, Clipboard, Settings }
 
-/** Labs › Keyboard › Clipboard keys (#4353): Copy, Paste and Clipboard as icons beside the Hex key while the strip is
- * idle. None with the lab off, while the strip's line belongs to something else ([free] false: a dictation, the Hex
- * menu, a note or notice, the password manager's chips, Keyboard tools or the copy chip), or in a password field.
- * Clipboard needs Labs › Keyboard › Clipboard history, which this lab never turns on. The field and the history
- * setting are read only once the lab is on and the strip is free. */
+/** Labs › Keyboard › Clipboard keys (#4353): Copy, Paste, Clipboard and Settings as icons beside the Hex key while the
+ * strip is idle. None with the lab off, while the strip's line belongs to something else ([free] false: a dictation,
+ * the Hex menu, a note or notice, the password manager's chips, Keyboard tools or the copy chip), or in a password
+ * field. Clipboard needs Labs › Keyboard › Clipboard history, which this lab never turns on. The field and the
+ * history setting are read only once the lab is on and the strip is free. */
 internal object ClipboardKeys {
     fun keys(enabled: Boolean, free: Boolean, secure: () -> Boolean, history: () -> Boolean): List<ClipKey> {
         if (!enabled || !free || secure()) return emptyList()

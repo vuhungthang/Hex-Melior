@@ -140,8 +140,8 @@ android {
         applicationId = "app.hexmelior"
         minSdk = 31
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.5.1"
+        versionCode = 15
+        versionName = "0.5.2"
         testInstrumentationRunner = "ly.anoma.hex.keyboard.PanelTestRunner"
         buildConfigField("String", "FEEDBACK_KEY", "\"$feedbackKey\"")
         // Labs › Diagnostics: Hex Preview and debug builds (below), never the Play release.

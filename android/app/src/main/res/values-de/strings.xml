@@ -419,7 +419,7 @@ Hex verarbeitet Eingaben auf diesem Telefon.</string>
     <string name="clipboard_history">Zwischenablageverlauf</string>
     <string name="clipboard_history_detail">Liest, was du kopierst, und behält die letzten 20 Texte auf diesem Telefon, jeden für eine Stunde, außer du pinnst ihn an. Überspringt Text, den eine App als sensibel markiert. Ausschalten löscht sie.</string>
     <string name="clipboard_keys">Zwischenablage-Tasten</string>
-    <string name="clipboard_keys_detail">Kopieren-, Einfügen- und Zwischenablage-Symbole neben der Hex-Taste. Kopieren nimmt den ausgewählten Text oder das ganze Feld, wenn nichts ausgewählt ist. Die Zwischenablage erscheint mit Zwischenablageverlauf an. Nie in Passwortfeldern.</string>
+    <string name="clipboard_keys_detail">Kopieren-, Einfügen-, Zwischenablage- und Einstellungs-Symbole neben der Hex-Taste. Kopieren nimmt den ausgewählten Text oder das ganze Feld, wenn nichts ausgewählt ist. Die Zwischenablage erscheint mit Zwischenablageverlauf an. Einstellungen öffnet Hex’ Tastatureinstellungen. Nie in Passwortfeldern.</string>
     <string name="closing_quote_takes_space">Schließende Anführungszeichen nehmen das Leerzeichen</string>
     <string name="closing_quote_takes_space_detail">Ein schließendes Anführungszeichen, während ein Zitat offen ist, geht gegen das Wort davor</string>
     <string name="compact_german">Kompaktes deutsches Layout</string>

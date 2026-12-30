@@ -9,12 +9,12 @@ class ClipboardKeysTest {
     private fun keys(enabled: Boolean = true, free: Boolean = true, secure: Boolean = false, history: Boolean = true) =
         ClipboardKeys.keys(enabled = enabled, free = free, secure = { secure }, history = { history })
 
-    @Test fun allThreeWithClipboardHistoryOn() {
-        assertEquals(listOf(ClipKey.Copy, ClipKey.Paste, ClipKey.Clipboard), keys())
+    @Test fun allFourWithClipboardHistoryOn() {
+        assertEquals(listOf(ClipKey.Copy, ClipKey.Paste, ClipKey.Clipboard, ClipKey.Settings), keys())
     }
 
-    @Test fun clipboardNeedsClipboardHistory() {
-        assertEquals(listOf(ClipKey.Copy, ClipKey.Paste), keys(history = false))
+    @Test fun clipboardNeedsClipboardHistoryButSettingsStays() {
+        assertEquals(listOf(ClipKey.Copy, ClipKey.Paste, ClipKey.Settings), keys(history = false))
     }
 
     @Test fun noneWithTheLabOffABusyStripOrAPasswordField() {

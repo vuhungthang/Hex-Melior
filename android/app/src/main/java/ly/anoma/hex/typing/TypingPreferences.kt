@@ -280,8 +280,8 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var offerCopied: Boolean
         get() = prefs.getBoolean(OFFER_COPIED, false)
         set(value) { prefs.edit().putBoolean(OFFER_COPIED, value).apply() }
-    /** Labs › Keyboard › Clipboard keys: Copy, Paste and Clipboard icons beside the Hex key while the strip is idle
-     * ([ly.anoma.hex.keyboard.ClipboardKeys], #4353). Off by default. */
+    /** Labs › Keyboard › Clipboard keys: Copy, Paste, Clipboard and Settings icons beside the Hex key while the strip
+     * is idle ([ly.anoma.hex.keyboard.ClipboardKeys], #4353). Off by default. */
     var clipboardKeys: Boolean
         get() = prefs.getBoolean(CLIPBOARD_KEYS, false)
         set(value) { prefs.edit().putBoolean(CLIPBOARD_KEYS, value).apply() }
