@@ -227,13 +227,14 @@ internal fun TypingPage(typing: TypingPreferences, revision: Int, open: (Page) -
 /** Keyboard › Typing › Correction. */
 @Composable
 internal fun CorrectionPage(typing: TypingPreferences, revision: Int) {
-    val autocorrect = remember(revision) { typing.autocorrect }
     val spatial = remember(revision) { typing.spatial }
     val strength = remember(revision) { typing.correctionStrength }
     val doubleSpace = remember(revision) { typing.doubleSpacePeriod }
     Card {
+        // Always switchable, even with Autocorrect off: it is a saved preference, and a row that eats taps while
+        // still drawing an on switch reads as broken.
         Toggle(stringResource(R.string.settings_spatial), stringResource(R.string.settings_spatial_detail),
-            spatial, enabled = autocorrect) { typing.spatial = it }
+            spatial) { typing.spatial = it }
         Rule()
         ChoiceRow(stringResource(R.string.correction_strength), listOf(
             stringResource(R.string.correction_strength_light) to (strength == CorrectionStrength.Light),
